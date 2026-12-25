@@ -17,7 +17,7 @@ body{--ease:cubic-bezier(.2,.85,.25,1);--acc:#b8ff2e;--on:#0a0a0b;--ink:#b8ff2e;
 .pl{display:flex;align-items:center;height:50px}
 #dot{width:12px;height:12px;margin:2px 12px 0 0;background:var(--ink)}
 #dot.off{background:none;box-shadow:inset 0 0 0 3px #a2a2a6}
-.boot #st,.boot #mic,.boot #bar{opacity:0}
+.boot #st,.boot #mic,.boot #typ,.boot #bar{opacity:0}
 /* words */
 #me{left:630px;top:134px;width:600px;font:500 30px/38px T,sans-serif;color:#8d8d93;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;transition:opacity .45s,transform .45s;text-wrap:balance}
 #him{left:618px;top:226px;width:626px;height:240px;overflow:hidden;font:500 48px/60px T,sans-serif;letter-spacing:-.015em;transition:opacity .6s,transform .6s;padding:0 12px}
@@ -41,12 +41,13 @@ body{--ease:cubic-bezier(.2,.85,.25,1);--acc:#b8ff2e;--on:#0a0a0b;--ink:#b8ff2e;
 .w1{animation:wob .9s infinite}.w2{animation:wob .9s .15s infinite}.w3{animation:wob .9s .3s infinite}@keyframes wob{0%,60%,100%{transform:none}30%{transform:translateY(-10px)}}
 /* mic */
 #mic{box-shadow:inset 0 0 0 4px var(--edge);right:44px;bottom:44px;width:116px;height:116px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:transform .16s,opacity .4s;background:var(--acc)}
-#mic.dn{transform:scale(.9)}#mic em{display:block;height:60px}#mic svg{height:60px;fill:var(--on)}
+#typ{right:184px;bottom:60px;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:#141416;transition:transform .16s,opacity .4s,background .2s}#typ svg{height:40px;fill:#fff;display:block}#typ:hover{background:#232327}
+#mic.dn,#typ.dn{transform:scale(.9)}#mic em{display:block;height:60px}#mic svg{height:60px;fill:var(--on)}
 #mic s{position:absolute;inset:-12px;border-radius:50%;border:3px solid var(--ink);opacity:0}
 .listening #mic{background:#000;box-shadow:inset 0 0 0 4px var(--ink)}.listening #mic svg{fill:var(--ink)}.listening #mic s{opacity:1}
 .busy #mic{opacity:.45}.busy #mic s{opacity:1;border-color:var(--ink) transparent transparent;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
 #mic.ring{animation:ring .5s var(--ease) infinite alternate}@keyframes ring{to{transform:scale(1.12)}}
-.m-menu #mic,.m-kb #mic,.m-hist #mic{opacity:0;pointer-events:none;transform:translateX(60px)}
+.m-menu #mic,.m-kb #mic,.m-hist #mic,.m-menu #typ,.m-kb #typ,.m-hist #typ{opacity:0;pointer-events:none;transform:translateX(60px)}
 #bar{left:590px;bottom:12px;width:100px;height:4px;background:#3c3c40;transition:opacity .3s}
 .m-menu #me,.m-menu #him,.m-kb #me,.m-kb #him,.m-hist #me,.m-hist #him,.m-moods #me,.m-moods #him{opacity:0;transition-duration:.2s}
 /* nine icons */

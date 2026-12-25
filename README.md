@@ -33,7 +33,7 @@ The first time he opens, he asks how he should think.
 | Do this | He does this |
 |---|---|
 | Say "hey kevinGPT" or press the space bar | Listens |
-| Just start typing | Types what you type |
+| Just start typing, or click the keyboard next to the mic | Reads it and answers |
 | Esc | Opens the menu |
 | Click his face | Gets mad |
 | Menu > settings | Pick your mic, speaker, city and brain |
