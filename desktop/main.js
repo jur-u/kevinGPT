@@ -66,7 +66,20 @@ function openKevin() {
   win = new BrowserWindow({ width: Math.round(1280 * k), height: Math.round(720 * k), useContentSize: true, minWidth: 640, minHeight: 360, backgroundColor: '#000000', title: 'kevinGPT', autoHideMenuBar: true, webPreferences: safe('preload-main.js') });
   win.setAspectRatio(16 / 9); lock(win);
   win.on('closed', () => { win = null; });
+  watch(win);
   return win.loadURL(origin + '/');
+}
+// is he past the intro? 'no answer' also counts as no
+const awake = w => Promise.race([w.webContents.executeJavaScript('!!window.__k&&!window.__k.booting').catch(() => false), new Promise(r => setTimeout(r, 4000, false))]);
+function watch(w) {   // if he freezes or crashes while waking up, wake him up again by himself
+  let tries = 0, since = Date.now();
+  const again = () => { if (w.isDestroyed() || tries++ >= 3) return; since = Date.now(); console.log('waking him up again'); w.webContents.reload(); };
+  w.webContents.on('render-process-gone', (e, d) => { if (!quitting && d.reason !== 'clean-exit') setTimeout(again, 500); });
+  const t = setInterval(async () => {
+    if (w.isDestroyed()) return clearInterval(t);
+    if (await awake(w).catch(() => false)) return clearInterval(t);
+    if (!w.isDestroyed() && Date.now() - since > (TEST ? 60000 : 40000)) { since = Date.now(); w.webContents.forcefullyCrashRenderer(); }
+  }, 5000);
 }
 function openSetup() {
   if (setup) { setup.focus(); return; }
@@ -185,17 +198,16 @@ app.on('before-quit', () => { quitting = true; stopServer(); });
 async function smoke() {   // opens both windows, takes a picture of each, checks strangers get turned away
   const out = process.env.SMOKE_OUT || '.', wait = ms => new Promise(r => setTimeout(r, ms));
   let at = 'start'; const done = c => { stopServer(); app.exit(c); }, step = s => { at = s; console.log('at', s); };
-  setTimeout(() => { console.error('SMOKE stuck at', at); done(1); }, 200000);
+  setTimeout(() => { console.error('SMOKE stuck at', at); done(1); }, 280000);
   try {
     step('setup window'); await openSetup(); await wait(2500); fs.writeFileSync(path.join(out, 'setup.png'), (await setup.webContents.capturePage()).toPNG());
     step('server'); writeCfg({ name: '', brain: 'ollama', model: 'gemma4:12b' }); starting = true; await launch(); setup.destroy(); win.show(); win.moveTop(); win.focus();
-    await win.webContents.executeJavaScript('window.__n=0;(function f(){window.__n++;requestAnimationFrame(f)})();0'); const began = Date.now();
-    step('intro'); const awake = () => win.webContents.executeJavaScript('!!window.__k&&!window.__k.booting');
-    for (let i = 0; i < 120 && !(await awake()); i++) await wait(1000);   // slow machines need longer for the intro
+    step('intro');
+    for (let i = 0; i < 120 && !(await awake(win)); i++) await wait(1000);   // slow machines need longer for the intro
     await wait(2500);
     fs.writeFileSync(path.join(out, 'kevin.png'), (await win.webContents.capturePage()).toPNG());
-    const n = await win.webContents.executeJavaScript('[window.__n,document.visibilityState]'); console.log('face took', await win.webContents.executeJavaScript("window.__k?window.__k.load:'FAILED '+(document.getElementById('himt')||{}).textContent"), 'ms; drew', (n[0] / (Date.now() - began) * 1000).toFixed(1), 'pictures a second,', n[1]);
-    step('talking'); const up = await awake();
+    const n = await win.webContents.executeJavaScript('new Promise(r=>{let n=0;const t=performance.now();(function f(){n++;performance.now()-t<2000?requestAnimationFrame(f):r([n,document.visibilityState])})()})'); console.log('face took', await win.webContents.executeJavaScript("window.__k?window.__k.load:'FAILED '+(document.getElementById('himt')||{}).textContent"), 'ms; drew', (n[0] / 2).toFixed(1), 'pictures a second,', n[1]);
+    step('talking'); const up = await awake(win);
     const stranger = (await fetch(origin + '/')).status;
     const say = await win.webContents.executeJavaScript('fetch("/api/say",{method:"POST",body:JSON.stringify({text:"yo, it works",timing:true})}).then(r=>r.json()).then(d=>[d.wav.length,d.ph.length])');
     console.log('SMOKE', JSON.stringify({ up, stranger, say }));
