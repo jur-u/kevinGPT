@@ -183,9 +183,12 @@ async function smoke() {   // opens both windows, takes a picture of each, check
   const out = process.env.SMOKE_OUT || '.', wait = ms => new Promise(r => setTimeout(r, ms));
   try {
     await openSetup(); await wait(2500); fs.writeFileSync(path.join(out, 'setup.png'), (await setup.webContents.capturePage()).toPNG());
-    writeCfg({ name: '', brain: 'ollama', model: 'gemma4:12b' }); starting = true; await launch(); setup.destroy(); await wait(12000);
+    writeCfg({ name: '', brain: 'ollama', model: 'gemma4:12b' }); starting = true; await launch(); setup.destroy();
+    const awake = () => win.webContents.executeJavaScript('!!window.__k&&!window.__k.booting');
+    for (let i = 0; i < 90 && !(await awake()); i++) await wait(1000);   // slow machines need longer for the intro
+    await wait(2500);
     fs.writeFileSync(path.join(out, 'kevin.png'), (await win.webContents.capturePage()).toPNG());
-    const up = await win.webContents.executeJavaScript('!!window.__k&&!window.__k.booting');
+    const up = await awake();
     const stranger = (await fetch(origin + '/')).status;
     const say = await win.webContents.executeJavaScript('fetch("/api/say",{method:"POST",body:JSON.stringify({text:"yo, it works",timing:true})}).then(r=>r.json()).then(d=>[d.wav.length,d.ph.length])');
     console.log('SMOKE', JSON.stringify({ up, stranger, say }));
