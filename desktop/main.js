@@ -194,7 +194,7 @@ async function smoke() {   // opens both windows, takes a picture of each, check
     for (let i = 0; i < 120 && !(await awake()); i++) await wait(1000);   // slow machines need longer for the intro
     await wait(2500);
     fs.writeFileSync(path.join(out, 'kevin.png'), (await win.webContents.capturePage()).toPNG());
-    const n = await win.webContents.executeJavaScript('[window.__n,document.visibilityState]'); console.log('drew', (n[0] / (Date.now() - began) * 1000).toFixed(1), 'pictures a second,', n[1]);
+    const n = await win.webContents.executeJavaScript('[window.__n,document.visibilityState]'); console.log('face took', await win.webContents.executeJavaScript("window.__k?window.__k.load:'FAILED '+(document.getElementById('himt')||{}).textContent"), 'ms; drew', (n[0] / (Date.now() - began) * 1000).toFixed(1), 'pictures a second,', n[1]);
     step('talking'); const up = await awake();
     const stranger = (await fetch(origin + '/')).status;
     const say = await win.webContents.executeJavaScript('fetch("/api/say",{method:"POST",body:JSON.stringify({text:"yo, it works",timing:true})}).then(r=>r.json()).then(d=>[d.wav.length,d.ph.length])');

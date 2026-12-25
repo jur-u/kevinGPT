@@ -3,7 +3,8 @@ const $=id=>document.getElementById(id),W=320,H=180,T0=performance.now(),body=do
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('kgpt.'+k))??d;}catch(e){return d;}},set(k,v){try{localStorage.setItem('kgpt.'+k,JSON.stringify(v));}catch(e){}}};
 const lerp=(a,b,t)=>a+(b-a)*t,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},rnd=a=>a[Math.random()*a.length|0],wait=ms=>new Promise(r=>setTimeout(r,ms)),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`scale(${s}) translate(-50%,-50%)`;}fit();addEventListener('resize',fit);
-const j=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json();}),SAY=await j('lines.json'),CLIPS=await j('clips.json').catch(()=>({}));
+const grab=async u=>{for(let i=0;;i++)try{const r=await fetch(u);if(!r.ok)throw new Error(u);return r;}catch(e){if(i>=7)throw e;await new Promise(r=>setTimeout(r,250*(i+1)));}};   // a busy computer can drop a request: ask again
+const j=u=>grab(u).then(r=>r.json()),SAY=await j('lines.json'),CLIPS=await j('clips.json').catch(()=>({}));
 const clean=s=>String(s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u2026/g,'...').normalize('NFD').replace(/[^\x20-\x7e]/g,'');
 // little pixel pictures
 const dots=(m,p=5,r=2.1,x0=0,y0=0)=>m.map((l,y)=>[...l].map((c,x)=>c==='#'?`<rect x="${x0+x*p}" y="${y0+y*p}" width="${p+.05}" height="${p+.05}"/>`:'').join('')).join(''),dotSvg=m=>`<svg viewBox="0 0 ${m[0].length*5} ${m.length*5}">${dots(m)}</svg>`;
@@ -256,7 +257,7 @@ let ART='';const ARTS=['bella','christian','kevin','julian','jennezza'];
 function art(k){if(k&&!ARTS.includes(k))return;ART=k;if(k){const i=new Image();i.onload=()=>{if(ART!==k)return;$('art').firstElementChild.style.backgroundImage=`url(${i.src})`;body.classList.add('art');};i.src=`d_${k}.png`;}else body.classList.remove('art');}
 setInterval(()=>body.classList.toggle('arttalk',!!ART&&(playing||miming)),120);
 requestAnimationFrame(loop);setTimeout(()=>sfx.boot(),60);
-try{const[D,DICT]=await Promise.all([j('face.json'),j('dict.json')]);let z;if(D.gz){const t=atob(D.gz);z=new Uint8Array(t.length);for(let i=0;i<t.length;i++)z[i]=t.charCodeAt(i);D.gz=null;z=new Blob([z]);}else z=await(await fetch('face.bin')).blob();
+try{const[D,DICT]=await Promise.all([j('face.json'),j('dict.json')]);let z;if(D.gz){const t=atob(D.gz);z=new Uint8Array(t.length);for(let i=0;i<t.length;i++)z[i]=t.charCodeAt(i);D.gz=null;z=new Blob([z]);}else z=await(await grab('face.bin')).blob();
  const RAW=new Uint8Array(await new Response(z.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());kev=await makeKevin(D,RAW,DICT);}catch(e){console.error(e);him('my face didn\'t load. open me again.');showAll(KT,1e9);boot=5;booting=false;body.classList.remove('boot');$('name').style.opacity=1;fxc.clearRect(0,0,1280,720);return;}
 listen();window.__k={called,art,openColors,get color(){return COLORS[colI][0];},tile,timers,wav,heardIt,get TM(){return TM;},get ear(){return ear;},get ringing(){return ringing;},kev,send,say,mumble,mutterText,line,openMenu,openKb,openHist,close,poke,nod,wake,think,mic,snd,step,get mode(){return mode;},setMode,get boot(){return boot;},get booting(){return booting;},get playing(){return playing;},get miming(){return miming;},get busy(){return busy;},get KT(){return KT;},get hist(){return hist;},get hOff(){return hOff;},get asleep(){return asleep;},load:Math.round(performance.now()-T0)};
 })();

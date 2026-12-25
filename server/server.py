@@ -119,6 +119,7 @@ def brain(history):
     return (text or "...I got nothing, ask me again."), mood
 
 def warm():
+    SHOWN.wait(20)
     if link(): link().warm()
     try:
         voice()
@@ -139,15 +140,17 @@ def brain_ok():
         return False
 
 _voice = None
+_load = threading.RLock()   # never load the same thing twice at once
 _vlock = threading.Lock()
 def voice():
     global _voice
-    if _voice is None:
-        try:
-            from piper_tts import PiperVoice
-        except ImportError:
-            from piper import PiperVoice
-        _voice = PiperVoice.load(os.path.join(MODELS, 'voice', 'voice.onnx'))
+    with _load:
+        if _voice is None:
+            try:
+                from piper_tts import PiperVoice
+            except ImportError:
+                from piper import PiperVoice
+            _voice = PiperVoice.load(os.path.join(MODELS, 'voice', 'voice.onnx'))
     return _voice
 
 def speak(text):
@@ -225,9 +228,10 @@ _stt = None
 _slock = threading.Lock()
 def stt_model():
     global _stt
-    if _stt is None:
-        from faster_whisper import WhisperModel
-        _stt = WhisperModel(os.path.join(MODELS, 'ears'), device='cpu', compute_type='int8', cpu_threads=min(4, os.cpu_count() or 2))
+    with _load:
+        if _stt is None:
+            from faster_whisper import WhisperModel
+            _stt = WhisperModel(os.path.join(MODELS, 'ears'), device='cpu', compute_type='int8', cpu_threads=min(4, os.cpu_count() or 2))
     return _stt
 
 _tk = None
@@ -309,7 +313,9 @@ class H(BaseHTTPRequestHandler):
             FILES[name] = 'audio/mpeg'
         if name in FILES:
             try:
-                self.send(200, open(os.path.join(WEB, name), 'rb').read(), FILES[name])
+                with open(os.path.join(WEB, name), 'rb') as f: b = f.read()
+                self.send(200, b, FILES[name])
+                if name == 'face.bin': SHOWN.set()
             except (BrokenPipeError, ConnectionResetError):
                 pass
             except OSError:
@@ -407,9 +413,7 @@ def main():
         except OSError: continue
     else: sys.exit('no free port')
     srv.daemon_threads = True
-    link()
-    for f in (voice, stt_model):
-        threading.Thread(target=lambda f=f: _quiet(f), daemon=True).start()
+    threading.Thread(target=warm_up, daemon=True).start()
     print('KEVIN-READY %d' % port, flush=True)
     if os.environ.get('KEVIN_PARENT', '').isdigit():   # when the window goes away, so does this
         threading.Thread(target=leave_with, args=(int(os.environ['KEVIN_PARENT']),), daemon=True).start()
@@ -427,11 +431,18 @@ def leave_with(pid):
         while os.getppid() == pid: time.sleep(1)
     os._exit(0)
 
+SHOWN = threading.Event()
+def warm_up():
+    # his face goes first. loading the voice and the ears is heavy, and doing it at the same time can starve the page
+    SHOWN.wait(20); time.sleep(.5)
+    for f in (link, voice, stt_model): _quiet(f)
+
 def _quiet(f):
     try: f()
     except Exception as e: print('warm-up:', f.__name__, type(e).__name__, flush=True)
 
 class Server(ThreadingHTTPServer):
+    request_queue_size = 128   # the page asks for a lot at once while everything is still loading
     allow_reuse_address = sys.platform != 'win32'   # on Windows, reuse would let two programs share the port
 ThreadingHTTPServer = Server
 
