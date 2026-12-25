@@ -119,10 +119,11 @@ def brain(history):
     return (text or "...I got nothing, ask me again."), mood
 
 def warm():
+    if link(): link().warm()
     try:
         voice()
     except Exception as e:
-        print('voice warm-up:', e, flush=True)
+        print('voice warm-up:', type(e).__name__, flush=True)
     c = cfg()
     if c.get('brain', 'ollama') == 'ollama':
         try: post(ollama(c) + '/api/generate', {'model': c.get('model') or 'gemma4:12b', 'keep_alive': '30m', 'options': {'num_ctx': 8192}}, timeout=240)
@@ -160,7 +161,49 @@ def speak(text):
                 v.synthesize(text, w)
     return buf.getvalue()
 
+_link = None
+_llock = threading.Lock()
+def link():
+    """the optional voice program (see voicelink.py). None on a normal install"""
+    global _link
+    with _llock:
+        if _link is None:
+            try:
+                with open(os.path.join(DATA, 'voice.json'), encoding='utf-8') as f: key = str(json.load(f)['key'])
+                if len(key) < 32: return None
+                import voicelink
+                _link = voicelink.Link(key); print('voice link is open', flush=True)
+            except FileNotFoundError: return None
+            except Exception as e: print('voice link:', type(e).__name__, flush=True); return None
+        return _link
+
 def speak_timed(text):
+    k = link()
+    if not k: return speak_piper(text)
+    # this computer has its own voice for him, so never fall back to the plain one. if it's not there, he just shows the words
+    import numpy as np, kvoice
+    if not k.wait_on(8): raise RuntimeError('voice program is not running')
+    say, got = kvoice.tidy(text), {}
+    def fetch():
+        for seed in (1, 2):
+            try: got['x'] = k.say(say, seed); return
+            except Exception as e: got['e'] = e
+    th = threading.Thread(target=fetch, daemon=True); th.start()
+    d = speak_piper(text)   # silent: only used to find out when each sound happens, for his mouth
+    with wave.open(io.BytesIO(base64.b64decode(d['wav']))) as w:
+        ra = w.getframerate(); a = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+    th.join()
+    if 'x' not in got: raise got['e']
+    x, sr = kvoice.polish(*got['x'])
+    if len(x) < .25 * len(a) / ra * sr or len(x) / sr > 2.5 * len(a) / ra + 2:   # rushed or rambling: one more try
+        try: x, sr = kvoice.polish(*k.say(say, 3))
+        except Exception: pass
+    buf = io.BytesIO()
+    with wave.open(buf, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((x * 32767).astype(np.int16).tobytes())
+    return {'wav': base64.b64encode(buf.getvalue()).decode(), 'ph': kvoice.retime(d['ph'], a, ra, x, sr)}
+
+def speak_piper(text):
     # voice plus how long every single sound lasts, so his lips match exactly
     pcm, ph, rate, timed = [], [], 22050, True
     with _vlock:
@@ -317,6 +360,7 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             data = {}
         if self.path == '/api/chat':
+            if link(): link().warm()   # get his voice ready while he thinks
             try:
                 H_ = data.get('history', []); r = None
                 try: r = ask.handle(str(H_[-1].get('content', '')), cfg()) if H_ else None
@@ -363,6 +407,7 @@ def main():
         except OSError: continue
     else: sys.exit('no free port')
     srv.daemon_threads = True
+    link()
     for f in (voice, stt_model):
         threading.Thread(target=lambda f=f: _quiet(f), daemon=True).start()
     print('KEVIN-READY %d' % port, flush=True)
