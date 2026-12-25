@@ -73,12 +73,12 @@ function openKevin() {
 const awake = w => Promise.race([w.webContents.executeJavaScript('!!window.__k&&!window.__k.booting').catch(() => false), new Promise(r => setTimeout(r, 4000, false))]);
 function watch(w) {   // if he freezes or crashes while waking up, wake him up again by himself
   let tries = 0, since = Date.now();
-  const again = () => { if (w.isDestroyed() || tries++ >= 3) return; since = Date.now(); console.log('waking him up again'); w.webContents.reload(); };
+  const again = () => { if (w.isDestroyed() || tries++ >= 2) return; since = Date.now(); console.log('waking him up again'); w.webContents.reload(); };
   w.webContents.on('render-process-gone', (e, d) => { if (!quitting && d.reason !== 'clean-exit') setTimeout(again, 500); });
   const t = setInterval(async () => {
     if (w.isDestroyed()) return clearInterval(t);
     if (await awake(w).catch(() => false)) return clearInterval(t);
-    if (!w.isDestroyed() && Date.now() - since > (TEST ? 60000 : 40000)) { since = Date.now(); w.webContents.forcefullyCrashRenderer(); }
+    if (!w.isDestroyed() && Date.now() - since > 90000) { since = Date.now(); w.webContents.forcefullyCrashRenderer(); }
   }, 5000);
 }
 function openSetup() {

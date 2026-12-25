@@ -1,12 +1,14 @@
 // Kevin's face: real footage kept as smooth shading, morphed and lip-synced, pixelated last.
 async function makeKevin(D,RAW,DICT){
-const C=D.cols,R=D.rows,N=C*R,FPS=D.fps,nap=()=>new Promise(r=>setTimeout(r,0));
+const C=D.cols,R=D.rows,N=C*R,FPS=D.fps,nap=()=>new Promise(r=>setTimeout(r,0)),began=performance.now(),
+// small bites keep the intro smooth. if it's taking a while, this computer is busy: take bigger bites so he isn't stuck on the logo
+bite=()=>{const s=performance.now()-began;return s<2000?7:s<4000?40:120;};
 const b64=b=>{const t=atob(b),o=new Uint8Array(t.length);for(let i=0;i<t.length;i++)o[i]=t.charCodeAt(i);return o;};
 const DW=C>>2,DH=R>>2,DN=DW*DH,S={};let tick=performance.now();
 for(const[k,c]of Object.entries(D.clips)){const f=[],d=[],sm=c.i;
  for(let i=0;i<c.n;i++){const o=RAW.subarray((c.o+i)*N,(c.o+i+1)*N);if(i){const p=f[i-1];for(let j=0;j<N;j++)o[j]=o[j]+p[j];}f.push(o);
   const q=new Uint8Array(DN);for(let y=0;y<DH;y++)for(let x=0;x<DW;x++){let t=0;for(let v=0;v<4;v++){const b=(y*4+v)*C+x*4;t+=o[b]+o[b+1]+o[b+2]+o[b+3];}q[y*DW+x]=t>>4;}d.push(q);
-  if(performance.now()-tick>7){await nap();tick=performance.now();}}
+  if(performance.now()-tick>bite()){await nap();tick=performance.now();}}
  S[k]={f,d,n:c.n,a:c.a,b:c.b,p:c.p,info:p=>{p=Math.max(0,Math.min(c.n-1,p));const i=p|0,t=p-i,j=i*12,k=Math.min(c.n-1,i+1)*12,r=new Array(12);for(let q=0;q<12;q++)r[q]=(sm[j+q]+(sm[k+q]-sm[j+q])*t)/10;return r;}};}
 const VIS={},VMASK={},VNOSE={},VCHIN={};D.vis.names.forEach((n,i)=>{VIS[n]=Float32Array.from(b64(D.vis.f[i]),v=>v*16+16);VMASK[n]=Float32Array.from(b64(D.vis.m[i]),v=>v/255);VNOSE[n]=D.vis.nose[i];VCHIN[n]=D.vis.chin[i];});
 // what the page draws: 0 is see-through, then five shades

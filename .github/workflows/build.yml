@@ -40,7 +40,7 @@ jobs:
           SMOKE_OUT: ${{ github.workspace }}/dist
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then codesign --verify --deep --strict dist/mac-arm64/kevinGPT.app; APP=dist/mac-arm64/kevinGPT.app/Contents/MacOS/kevinGPT; else APP=dist/win-unpacked/kevinGPT.exe; fi
-          for i in 1 2 3 4 5 6 7 8; do echo "try $i"; "./$APP" --smoke-test; done
+          for i in 1 2 3 4 5 6 7 8; do echo "try $i"; "./$APP" --smoke-test; if [ "$RUNNER_OS" = "Windows" ]; then echo "left running: $(tasklist | grep -ic kevin)"; powershell -NoProfile -Command "Get-Process | Sort-Object CPU -Descending | Select-Object -First 4 | ForEach-Object { 'busy: ' + \$_.ProcessName + ' ' + [int]\$_.CPU }"; fi; done
           sleep 5; if [ "$RUNNER_OS" = "macOS" ]; then ! pgrep -f kevin-server; else ! tasklist | grep -i kevin-server; fi   # nothing may be left running
           mv dist/kevin.png "dist/check-$RUNNER_OS-kevin.png"; mv dist/setup.png "dist/check-$RUNNER_OS-setup.png"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
