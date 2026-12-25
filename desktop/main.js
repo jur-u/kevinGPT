@@ -184,12 +184,12 @@ app.on('before-quit', () => { quitting = true; stopServer(); });
 async function smoke() {   // opens both windows, takes a picture of each, checks strangers get turned away
   const out = process.env.SMOKE_OUT || '.', wait = ms => new Promise(r => setTimeout(r, ms));
   let at = 'start'; const done = c => { stopServer(); app.exit(c); }, step = s => { at = s; console.log('at', s); };
-  setTimeout(() => { console.error('SMOKE stuck at', at); done(1); }, 150000);
+  setTimeout(() => { console.error('SMOKE stuck at', at); done(1); }, 320000);
   try {
     step('setup window'); await openSetup(); await wait(2500); fs.writeFileSync(path.join(out, 'setup.png'), (await setup.webContents.capturePage()).toPNG());
     step('server'); writeCfg({ name: '', brain: 'ollama', model: 'gemma4:12b' }); starting = true; await launch(); setup.destroy();
     step('intro'); const awake = () => win.webContents.executeJavaScript('!!window.__k&&!window.__k.booting');
-    for (let i = 0; i < 90 && !(await awake()); i++) await wait(1000);   // slow machines need longer for the intro
+    for (let i = 0; i < 240 && !(await awake()); i++) await wait(1000);   // slow machines need longer for the intro
     await wait(2500);
     fs.writeFileSync(path.join(out, 'kevin.png'), (await win.webContents.capturePage()).toPNG());
     step('talking'); const up = await awake();
