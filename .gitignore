@@ -1,0 +1,22 @@
+# never upload any of this
+config.json
+key.bin
+timers.json
+To-do.md
+.env*
+*.pem
+*.p12
+*.key
+*.wav
+*.WAV
+*.safetensors
+# made by the build
+models/
+dist/
+dist-server/
+build-server/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

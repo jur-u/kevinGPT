@@ -1,0 +1,42 @@
+{
+  "name": "kevingpt",
+  "productName": "kevinGPT",
+  "version": "1.0.0",
+  "description": "A pretty mediocre AI.",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.kevingpt.app",
+    "productName": "kevinGPT",
+    "directories": { "output": "../dist" },
+    "files": ["main.js", "preload-setup.js", "preload-main.js", "setup.html", "setup.css", "setup.js", "t.woff2", "logo.svg"],
+    "extraResources": [{ "from": "../dist-server/kevin-server", "to": "server" }],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "enableEmbeddedAsarIntegrityValidation": true
+    },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["arm64"] }],
+      "category": "public.app-category.entertainment",
+      "minimumSystemVersion": "14.0",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": { "NSMicrophoneUsageDescription": "So Kevin can hear you. The sound stays on this computer." }
+    },
+    "dmg": { "artifactName": "kevinGPT-Mac.dmg", "title": "kevinGPT" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "artifactName": "kevinGPT-Windows.exe", "oneClick": true, "perMachine": false, "deleteAppDataOnUninstall": true }
+  }
+}

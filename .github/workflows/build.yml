@@ -1,0 +1,53 @@
+name: Build the apps
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions: {}
+jobs:
+  build:
+    permissions:
+      contents: write   # to put the finished apps on the release page
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, file: kevinGPT-Windows.exe }
+          - { os: macos-latest, file: kevinGPT-Mac.dmg }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with: { python-version: '3.13' }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: '24' }
+      - run: python -m pip install -r requirements-build.txt
+      - run: python tools/get_models.py
+      - run: python tools/build_server.py
+      - name: Make him talk and listen
+        shell: bash
+        run: ./dist-server/kevin-server/kevin-server --selftest
+      - working-directory: desktop
+        run: npm ci
+      - working-directory: desktop
+        run: npm run dist
+      - name: Open the finished app and take a picture
+        shell: bash
+        env:
+          SMOKE_OUT: ${{ github.workspace }}/dist
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then codesign --verify --deep --strict dist/mac-arm64/kevinGPT.app; dist/mac-arm64/kevinGPT.app/Contents/MacOS/kevinGPT --smoke-test
+          else ./dist/win-unpacked/kevinGPT.exe --smoke-test; fi
+          mv dist/kevin.png "dist/check-$RUNNER_OS-kevin.png"; mv dist/setup.png "dist/check-$RUNNER_OS-setup.png"
+      - name: Put it on a draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
+          FILE: ${{ matrix.file }}
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft --title "kevinGPT ${TAG#v}" --notes "Pick the Windows or the Mac file below. How to install it is in the README." || sleep 5
+          python -c "import hashlib,sys;f=sys.argv[1];print(hashlib.sha256(open('dist/'+f,'rb').read()).hexdigest()+'  '+f)" "$FILE" > "dist/$FILE.sha256"
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "dist/$FILE" "dist/$FILE.sha256" dist/check-*.png

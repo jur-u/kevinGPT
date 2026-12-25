@@ -1,0 +1,76 @@
+{
+ "hello": [
+  "say hey kevin gpt, or tap the mic. swipe up for the other stuff.",
+  "swipe down if you forgot what we said. i did."
+ ],
+ "mutter": [
+  "do pixels get itchy? asking for me.",
+  "i can hear your wifi.",
+  "been standing here for hours. i don't even have legs.",
+  "is cereal soup? don't answer that.",
+  "i blinked. nobody saw.",
+  "i counted my pixels. one is missing.",
+  "what if the floor is just a really low shelf.",
+  "i'd kill for a burger right now. or a picture of one.",
+  "my left side is my good side. so is my right side.",
+  "you ever just forget how blinking works?",
+  "i'm not staring. my eyes are painted this way.",
+  "is it cold in here or is that the fan?",
+  "technically i live in a box.",
+  "i practiced my smile while you were gone. it's the same.",
+  "i had a joke. it's gone now.",
+  "if you need me i'll be right here. obviously.",
+  "elbows are weird.",
+  "i know i don't pay rent on your screen, but come on now.",
+  "i live in this tiny box, man. i need more room.",
+  "i need more pixel space, dog. i'm being for real.",
+  "big boy gotta eat.",
+  "my mana's all tapped out right now.",
+  "i could go for some jambalaya right now.",
+  "somebody said pickleball. i need to change my brakes, actually.",
+  "no and i do not want to round up my order."
+ ],
+ "late": [
+  "it's {t}. go to bed.",
+  "{t} and we're both still up. bad decisions.",
+  "nobody does their best work at {t}."
+ ],
+ "morning": [
+  "it's {t}. too early for a face.",
+  "morning. i've been up all night."
+ ],
+ "bored": [
+  "so bored i might reboot.",
+  "okay i'm resting my eyes. just my eyes.",
+  "wake me up if it's food."
+ ],
+ "dream": [
+  "zzz... extra cheese...",
+  "zzz... no, you're the robot...",
+  "zzz... five more minutes...",
+  "zzz... who moved my pixels..."
+ ],
+ "wake": [
+  "huh?",
+  "you just woke me up. it better be worth it."
+ ],
+ "poke": [
+  "hey, knock it off.",
+  "ow, stop.",
+  "oh my god, stop.",
+  "bro."
+ ],
+ "quiet": [
+  "speak louder. i didn't get that."
+ ],
+ "nomic": [
+  "no mic. is it plugged in?"
+ ],
+ "empty": [
+  "we haven't said anything yet."
+ ],
+ "fresh": [
+  "fresh start. who are you again?",
+  "deleted. it never happened."
+ ]
+}

@@ -1,0 +1,12 @@
+# Security
+
+## How he keeps people out
+- His server only answers your own computer, never the network.
+- It makes a new random password every time he opens, and only his own window has it. Websites open in your browser get turned away.
+- The windows can't load anything from the internet, open other pages or use your camera.
+- Your AI key is stored encrypted (Keychain on Mac, DPAPI on Windows) and is only sent to the company it belongs to.
+- The voice and hearing files are pinned to exact versions and checked before every build.
+- Every download is built in the open by GitHub from the code you see here.
+
+## Found a hole?
+Please don't post it publicly. Use **Security > Report a vulnerability** on this page.

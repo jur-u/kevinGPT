@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>kevinGPT settings</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="setup.css"></head><body><main>
+<img src="logo.svg" alt="kevinGPT">
+<label for="name">What should he call you?</label><input id="name" maxlength="40" placeholder="Leave it empty if you want" autocomplete="off">
+<label for="city">Your city, for the weather</label><input id="city" maxlength="80" placeholder="San Francisco, California" autocomplete="off">
+<fieldset><legend>Pick his brain</legend>
+<div class="tabs"><button type="button" data-b="ollama" aria-pressed="true">Free</button><button type="button" data-b="key" aria-pressed="false">My own AI key</button></div>
+<section id="free"><p id="say"></p><select id="local" aria-label="Brain" hidden></select><button type="button" id="act" class="line" hidden></button><div id="prog" hidden><i></i></div></section>
+<section id="paid" hidden><div class="row"><select id="who" aria-label="Company"><option value="anthropic">Anthropic</option><option value="openai">OpenAI</option></select><input id="key" type="password" maxlength="400" placeholder="Paste your key" aria-label="Your AI key" autocomplete="off" spellcheck="false"></div>
+<select id="cloud" aria-label="Model" hidden></select><p>What you say gets sent to that company, and they charge you for it. Your key stays locked on this computer.</p></section></fieldset>
+<p id="err" role="alert"></p><button type="button" id="go">Wake him up</button><p class="small">He swears. A lot.</p>
+</main><script src="setup.js"></script></body></html>

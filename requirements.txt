@@ -1,0 +1,7 @@
+piper-tts==1.9.2
+faster-whisper==1.2.1
+ctranslate2==4.9.4
+onnxruntime==1.32.0
+av==19.1.0
+numpy==2.5.5
+certifi==2026.11.20
