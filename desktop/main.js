@@ -68,7 +68,8 @@ function openKevin() {
 }
 function openSetup() {
   if (setup) { setup.focus(); return; }
-  setup = new BrowserWindow({ width: 640, height: 760, useContentSize: true, resizable: false, maximizable: false, fullscreenable: false, backgroundColor: '#000000', title: 'kevinGPT settings', autoHideMenuBar: true, webPreferences: safe('preload-setup.js') });
+  const room = screen.getPrimaryDisplay().workAreaSize.height - 60;
+  setup = new BrowserWindow({ width: 640, height: Math.min(760, room), useContentSize: true, resizable: false, maximizable: false, fullscreenable: false, backgroundColor: '#000000', title: 'kevinGPT settings', autoHideMenuBar: true, webPreferences: safe('preload-setup.js') });
   lock(setup); setup.on('closed', () => { setup = null; if (pulling) pulling.abort(); if (!win && !quitting && !starting) app.quit(); });
   return setup.loadFile(path.join(__dirname, 'setup.html'));
 }
