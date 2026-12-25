@@ -364,9 +364,21 @@ def main():
     for f in (voice, stt_model):
         threading.Thread(target=lambda f=f: _quiet(f), daemon=True).start()
     print('KEVIN-READY %d' % port, flush=True)
-    if os.environ.get('KEVIN_PARENT'):   # when the window goes away, so does this
-        threading.Thread(target=lambda: (sys.stdin.read(), os._exit(0)), daemon=True).start()
+    if os.environ.get('KEVIN_PARENT', '').isdigit():   # when the window goes away, so does this
+        threading.Thread(target=leave_with, args=(int(os.environ['KEVIN_PARENT']),), daemon=True).start()
     srv.serve_forever()
+
+def leave_with(pid):
+    # don't watch stdin for this: on Windows a waiting read can freeze every library that loads at the same time
+    if sys.platform == 'win32':
+        import ctypes
+        k = ctypes.WinDLL('kernel32', use_last_error=True); k.OpenProcess.restype = ctypes.c_void_p
+        k.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        h = k.OpenProcess(0x00100000, False, pid)
+        if h: k.WaitForSingleObject(h, 0xFFFFFFFF)
+    else:
+        while os.getppid() == pid: time.sleep(1)
+    os._exit(0)
 
 def _quiet(f):
     try: f()

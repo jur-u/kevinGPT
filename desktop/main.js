@@ -8,6 +8,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.enableSandbox();
 
 const TEST = process.argv.includes('--smoke-test');   // used by the automatic builds
+if (TEST) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 if (TEST) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'kevingpt-')));
 const DATA = app.getPath('userData'), CFG = path.join(DATA, 'config.json'), KEYF = path.join(DATA, 'key.bin');
 const TOKEN = crypto.randomBytes(32).toString('hex');
@@ -28,11 +29,11 @@ function writeKey(k) {
 // ---------- his server ----------
 function startServer() {
   stopServer();
-  const env = { ...process.env, KEVIN_DATA: DATA, KEVIN_TOKEN: TOKEN, KEVIN_KEY: readKey(), KEVIN_PARENT: '1', PYTHONUNBUFFERED: '1', PYTHONUTF8: '1' };
+  const env = { ...process.env, KEVIN_DATA: DATA, KEVIN_TOKEN: TOKEN, KEVIN_KEY: readKey(), KEVIN_PARENT: String(process.pid), PYTHONUNBUFFERED: '1', PYTHONUTF8: '1' };
   const exe = path.join(process.resourcesPath, 'server', process.platform === 'win32' ? 'kevin-server.exe' : 'kevin-server');
   const [cmd, args] = app.isPackaged ? [exe, []] : [process.env.KEVIN_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), [path.join(__dirname, '..', 'server', 'server.py')]];
   return new Promise((ok, no) => {
-    const s = server = spawn(cmd, args, { env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    const s = server = spawn(cmd, args, { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     const late = setTimeout(() => no(new Error('Kevin took too long to wake up.')), 120000);
     let buf = '';
     s.stdout.on('data', d => {
@@ -50,7 +51,7 @@ function startServer() {
     s.on('exit', c => { clearTimeout(late); if (server === s) server = null; if (!quitting) no(new Error('Kevin stopped (' + c + ').')); });
   });
 }
-function stopServer() { const s = server; server = null; if (s) { s.removeAllListeners('exit'); s.stdin.end(); s.kill(); } }
+function stopServer() { const s = server; server = null; if (s) { s.removeAllListeners('exit'); s.kill(); } }
 
 // ---------- windows ----------
 const safe = preload => ({ preload: path.join(__dirname, preload), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, backgroundThrottling: false, devTools: !app.isPackaged });
@@ -182,17 +183,19 @@ app.on('before-quit', () => { quitting = true; stopServer(); });
 
 async function smoke() {   // opens both windows, takes a picture of each, checks strangers get turned away
   const out = process.env.SMOKE_OUT || '.', wait = ms => new Promise(r => setTimeout(r, ms));
+  let at = 'start'; const done = c => { stopServer(); app.exit(c); }, step = s => { at = s; console.log('at', s); };
+  setTimeout(() => { console.error('SMOKE stuck at', at); done(1); }, 150000);
   try {
-    await openSetup(); await wait(2500); fs.writeFileSync(path.join(out, 'setup.png'), (await setup.webContents.capturePage()).toPNG());
-    writeCfg({ name: '', brain: 'ollama', model: 'gemma4:12b' }); starting = true; await launch(); setup.destroy();
-    const awake = () => win.webContents.executeJavaScript('!!window.__k&&!window.__k.booting');
+    step('setup window'); await openSetup(); await wait(2500); fs.writeFileSync(path.join(out, 'setup.png'), (await setup.webContents.capturePage()).toPNG());
+    step('server'); writeCfg({ name: '', brain: 'ollama', model: 'gemma4:12b' }); starting = true; await launch(); setup.destroy();
+    step('intro'); const awake = () => win.webContents.executeJavaScript('!!window.__k&&!window.__k.booting');
     for (let i = 0; i < 90 && !(await awake()); i++) await wait(1000);   // slow machines need longer for the intro
     await wait(2500);
     fs.writeFileSync(path.join(out, 'kevin.png'), (await win.webContents.capturePage()).toPNG());
-    const up = await awake();
+    step('talking'); const up = await awake();
     const stranger = (await fetch(origin + '/')).status;
     const say = await win.webContents.executeJavaScript('fetch("/api/say",{method:"POST",body:JSON.stringify({text:"yo, it works",timing:true})}).then(r=>r.json()).then(d=>[d.wav.length,d.ph.length])');
     console.log('SMOKE', JSON.stringify({ up, stranger, say }));
-    app.exit(up && stranger === 403 && say[0] > 10000 && say[1] > 5 ? 0 : 1);
-  } catch (e) { console.error('SMOKE failed', e); app.exit(1); }
+    done(up && stranger === 403 && say[0] > 10000 && say[1] > 5 ? 0 : 1);
+  } catch (e) { console.error('SMOKE failed', e); done(1); }
 }
