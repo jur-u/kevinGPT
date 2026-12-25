@@ -271,6 +271,8 @@ class H(BaseHTTPRequestHandler):
                 pass
             except OSError:
                 self.send(404, b'not found', 'text/plain')
+        elif path == '/api/devices':
+            c = cfg(); self.js({'mic': str(c.get('mic') or '')[:200], 'speaker': str(c.get('speaker') or '')[:200]})
         elif path == '/api/timers':
             self.js({'timers': ask.timers(), 'now': time.time()})
         elif path == '/api/status':
@@ -284,11 +286,11 @@ class H(BaseHTTPRequestHandler):
         try: n = int(self.headers.get('Content-Length') or 0)
         except ValueError: n = -1
         if not 0 <= n <= MAX_BODY: return self.send(413, b'too big', 'text/plain')
-        if self.path == '/api/exit':
-            # the desktop app is listening for this line and quits
+        if self.path == '/api/settings':
+            # the desktop app is listening for this line and opens the settings window
             self.rfile.read(n)
             self.js({'ok': True})
-            print('KEVIN-EXIT', flush=True)
+            print('KEVIN-SETTINGS', flush=True)
             return
         if self.path == '/api/warm':
             self.rfile.read(n)

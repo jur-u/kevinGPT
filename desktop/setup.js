@@ -34,7 +34,32 @@ let t; $('key').oninput = () => { clearTimeout(t); t = setTimeout(cloud, 500); }
 document.querySelectorAll('[data-b]').forEach(x => { x.onclick = () => { tab(x.dataset.b === 'ollama' ? 'ollama' : $('who').value); if (brain !== 'ollama') cloud(); }; });
 $('go').onclick = async () => {
   busy = true; ready(); msg('Waking him up…');
-  try { await kevin.save({ name: $('name').value, city: $('city').value, brain, model: brain === 'ollama' ? $('local').value : $('cloud').value, key: brain === 'ollama' ? '' : $('key').value }); }
+  try { await kevin.save({ name: $('name').value, city: $('city').value, brain, model: brain === 'ollama' ? $('local').value : $('cloud').value, key: brain === 'ollama' ? '' : $('key').value, mic: $('mic').value, speaker: $('spk').value }); }
   catch (e) { msg(why(e)); busy = false; ready(); }
 };
-kevin.state().then(s => { S = s; $('name').value = s.name; $('city').value = s.city; $('go').textContent = s.first ? 'Wake him up' : 'Save'; if (s.brain !== 'ollama') { $('who').value = s.brain; $('key').placeholder = 'Your key is saved'; } tab(s.brain); if (s.brain !== 'ollama') cloud(); look(); setInterval(look, 3000); });
+// ---------- microphone and speaker ----------
+const md = navigator.mediaDevices; let stream = null, ctx = null, an = null, turn = 0;
+async function devices() {
+  await meter();   // the names only show once the microphone is allowed
+  const L = await md.enumerateDevices().catch(() => []);
+  for (const [id, kind, saved] of [['mic', 'audioinput', S.mic], ['spk', 'audiooutput', S.speaker]]) {
+    const el = $(id), now = el.dataset.set ? el.value : saved, names = [...new Set(L.filter(d => d.kind === kind && d.label && !['default', 'communications'].includes(d.deviceId)).map(d => d.label))];
+    if (now && !names.includes(now)) names.push(now);
+    el.replaceChildren(...['', ...names].map(n => { const o = document.createElement('option'); o.value = n; o.textContent = n || 'Computer\'s default'; return o; })); el.value = now; el.dataset.set = 1;
+  }
+}
+const find = async (kind, label) => label ? ((await md.enumerateDevices()).find(d => d.kind === kind && d.label === label) || {}).deviceId || '' : '';
+async function meter() {
+  const my = ++turn; if (stream) stream.getTracks().forEach(t => t.stop()); stream = an = null;
+  try {
+    const id = await find('audioinput', $('mic').dataset.set ? $('mic').value : S.mic), s = await md.getUserMedia({ audio: id ? { deviceId: { exact: id } } : true });
+    if (my !== turn) { s.getTracks().forEach(t => t.stop()); return; }
+    stream = s; ctx = ctx || new AudioContext(); an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(s).connect(an);
+  } catch (e) { stream = null; }
+}
+const wave = new Float32Array(1024);
+setInterval(() => { let v = 0; if (an) { an.getFloatTimeDomainData(wave); v = Math.sqrt(wave.reduce((a, x) => a + x * x, 0) / 1024); } $('lvl').firstElementChild.style.width = Math.min(100, 100 * Math.sqrt(v * 6)) + '%'; }, 60);
+$('mic').onchange = meter; md.addEventListener('devicechange', devices);
+const hello = new Audio('hello.mp3');
+$('try').onclick = async () => { try { await hello.setSinkId(await find('audiooutput', $('spk').value)); hello.currentTime = 0; await hello.play(); msg(); } catch (e) { msg('That speaker didn\'t work. Try another one.'); } };
+kevin.state().then(s => { S = s; $('name').value = s.name; $('city').value = s.city; devices(); $('go').textContent = s.first ? 'Wake him up' : 'Save'; if (s.brain !== 'ollama') { $('who').value = s.brain; $('key').placeholder = 'Your key is saved'; } tab(s.brain); if (s.brain !== 'ollama') cloud(); look(); setInterval(look, 3000); });

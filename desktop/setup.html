@@ -1,9 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>kevinGPT settings</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="setup.css"></head><body><main>
 <img src="logo.svg" alt="kevinGPT">
-<label for="name">What should he call you?</label><input id="name" maxlength="40" placeholder="Leave it empty if you want" autocomplete="off">
-<label for="city">Your city, for the weather</label><input id="city" maxlength="80" placeholder="San Francisco, California" autocomplete="off">
+<div class="two"><div><label for="name">What should he call you?</label><input id="name" maxlength="40" placeholder="You can skip this" autocomplete="off"></div>
+<div><label for="city">City, for the weather</label><input id="city" maxlength="80" placeholder="San Francisco" autocomplete="off"></div>
+<div><label for="mic">Microphone</label><select id="mic"><option value="">Computer's default</option></select><div id="lvl" role="img" aria-label="How loud your microphone is"><i></i></div></div>
+<div><label for="spk">Speaker</label><select id="spk"><option value="">Computer's default</option></select><button type="button" id="try">Test speaker</button></div></div>
 <fieldset><legend>Pick his brain</legend>
 <div class="tabs"><button type="button" data-b="ollama" aria-pressed="true">Free</button><button type="button" data-b="key" aria-pressed="false">My own AI key</button></div>
 <section id="free"><p id="say"></p><select id="local" aria-label="Brain" hidden></select><button type="button" id="act" class="line" hidden></button><div id="prog" hidden><i></i></div></section>

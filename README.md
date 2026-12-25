@@ -36,6 +36,7 @@ The first time he opens, he asks how he should think.
 | Just start typing | Types what you type |
 | Esc | Opens the menu |
 | Click his face | Gets mad |
+| Menu > settings | Pick your mic, speaker, city and brain |
 | Right click | Settings, full screen, quit |
 | "remind me in 20 minutes to eat" | Reminds you |
 | "what's the weather" | Tells you, if you gave him a city |

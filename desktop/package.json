@@ -18,7 +18,7 @@
     "appId": "com.kevingpt.app",
     "productName": "kevinGPT",
     "directories": { "output": "../dist" },
-    "files": ["main.js", "preload-setup.js", "preload-main.js", "setup.html", "setup.css", "setup.js", "t.woff2", "logo.svg"],
+    "files": ["main.js", "preload-setup.js", "preload-main.js", "setup.html", "setup.css", "setup.js", "t.woff2", "logo.svg", "hello.mp3"],
     "extraResources": [{ "from": "../dist-server/kevin-server", "to": "server" }],
     "electronFuses": {
       "runAsNode": false,

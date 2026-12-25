@@ -42,7 +42,7 @@ function startServer() {
         const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
         const m = /^KEVIN-READY (\d+)$/.exec(line);
         if (m) { clearTimeout(late); origin = `http://127.0.0.1:${m[1]}`; ok(); }
-        else if (line === 'KEVIN-EXIT') app.quit();
+        else if (line === 'KEVIN-SETTINGS') openSetup();
         else if (line) console.log('kevin:', line);
       }
     });
@@ -98,7 +98,7 @@ async function json(url, opt = {}, ms = 15000) {
 }
 ipcMain.handle('state', only(() => {
   const c = readCfg() || {}, gb = Math.round(os.totalmem() / 2 ** 30);
-  return { name: c.name || '', city: c.city || '', brain: c.brain || 'ollama', model: c.model || '', hasKey: !!readKey(), gb, best: gb >= 15 ? 'gemma4:12b' : 'gemma4:e2b', first: !readCfg() };
+  return { name: c.name || '', city: c.city || '', brain: c.brain || 'ollama', model: c.model || '', mic: c.mic || '', speaker: c.speaker || '', hasKey: !!readKey(), gb, best: gb >= 15 ? 'gemma4:12b' : 'gemma4:e2b', first: !readCfg() };
 }));
 ipcMain.handle('ollama', only(async () => {
   try { return { on: true, models: (await json(OLLAMA + '/api/tags', {}, 2500)).models.map(m => m.name) }; } catch { return { on: false, models: [] }; }
@@ -135,7 +135,7 @@ ipcMain.handle('models', only(async (kind, key) => {
   return { models: d, best: d.find(m => /mini|luna/.test(m)) || d[0] };
 }));
 ipcMain.handle('save', only(async s => {
-  const old = readCfg() || {}, c = { name: str(s.name, 40), city: str(s.city, 80), brain: ['ollama', 'anthropic', 'openai'].includes(s.brain) ? s.brain : 'ollama', model: str(s.model, 80) };
+  const old = readCfg() || {}, c = { name: str(s.name, 40), city: str(s.city, 80), brain: ['ollama', 'anthropic', 'openai'].includes(s.brain) ? s.brain : 'ollama', model: str(s.model, 80), mic: str(s.mic, 200), speaker: str(s.speaker, 200) };
   if (!c.model) throw new Error('Pick a brain first.');
   if (c.city && c.city === old.city && old.lat != null) Object.assign(c, { lat: old.lat, lon: old.lon, units: old.units });
   else if (c.city) {
@@ -160,8 +160,8 @@ async function launch() {
 }
 app.whenReady().then(async () => {
   const S = session.defaultSession;
-  // only his own page gets the microphone, nothing else gets anything
-  const mic = (wc, p, o) => !!win && wc === win.webContents && p === 'media' && String(o || '').startsWith(origin || 'none');
+  // only his own page and the settings window get the microphone and speaker, nothing else gets anything
+  const mic = (wc, p, o) => ['media', 'speaker-selection'].includes(p) && !!wc && ((!!win && wc === win.webContents && String(o || '').startsWith(origin || 'none')) || (!!setup && wc === setup.webContents && String(o || '').startsWith('file:')));
   S.setPermissionRequestHandler((wc, p, cb, d) => cb(mic(wc, p, d.requestingUrl) && !(d.mediaTypes || []).includes('video')));
   S.setPermissionCheckHandler((wc, p, o) => mic(wc, p, o));
   S.webRequest.onBeforeSendHeaders({ urls: ['http://127.0.0.1:*/*'] }, (d, cb) => {
