@@ -186,8 +186,8 @@ function wordmark(){fxc.clearRect(0,0,1280,720);const b=boot,fly=ss(3.05,3.85,b)
  if(solid>0){fxc.globalAlpha=solid;fxc.shadowColor='rgba(255,255,255,.55)';fxc.shadowBlur=s*30+18*Math.max(0,1-Math.abs(b-2.75)/.35);let f='#fff';if(b<3.6){const q=(b-2.45)/.7,G=fxc.createLinearGradient(X,0,X+NW*s/BS,s*60);G.addColorStop(0,'#fff');G.addColorStop(cl(q-.18),'#fff');G.addColorStop(cl(q),'#6d6d72');G.addColorStop(cl(q+.18),'#fff');G.addColorStop(1,'#fff');f=G;}fxc.fillStyle=f;fxc.save();fxc.translate(X,Y-104*s);fxc.scale(s,s);fxc.fill(NAME);fxc.restore();fxc.shadowBlur=0;}fxc.globalAlpha=1;}
 // ================= one frame =================
 const PAL=[0,0xff363434,0xff5f5c5c,0xff8e8a8a,0xffcbc8c8,0xfffcfafa],kc=$('kev').getContext('2d'),kim=kc.createImageData(88,104),kp=new Uint32Array(kim.data.buffer);let prev=T0;
-function loop(now){frames++;const dt=Math.min(.05,Math.max(0,(now-prev)/1000));prev=now;
- if(booting){boot+=dt;if(boot>3.2&&!kev)boot=3.2;on=Math.max(on,ss(.2,2.4,boot));if(kev)kev.reveal=ss(3.35,4.35,boot)*1.02;wordmark();
+function loop(now){frames++;const gap=Math.max(0,(now-prev)/1000),dt=Math.min(.05,gap);prev=now;
+ if(booting){boot+=Math.min(.3,gap);if(boot>3.2&&!kev)boot=3.2;on=Math.max(on,ss(.2,2.4,boot));if(kev)kev.reveal=ss(3.35,4.35,boot)*1.02;wordmark();
   if(boot>3.95)body.classList.remove('boot');if(boot>4.5){booting=false;on=1;kev.reveal=1;fxc.clearRect(0,0,1280,720);$('name').style.opacity=1;idleReset();const n=store.get('boots',0);store.set('boots',n+1);if(n<4)mutterText(n%2?SAY.hello[1]:SAY.hello[0]);}}
  let lv=0;if(playing&&snd.an){snd.an.getByteTimeDomainData(snd.buf);let s=0;for(const v of snd.buf){const x=(v-128)/128;s+=x*x;}lv=cl(Math.sqrt(s/512)*4.5);}else if(miming)lv=.12+.1*Math.sin(now/90);lv=Math.max(lv,micLvl);amp=lerp(amp,lv,1-Math.exp(-dt*(lv>amp?12:4)));
  if(mode==='hist'&&!press){const o=hOff,e=1-Math.exp(-dt*13);hOff+=hVel*dt;hVel*=Math.exp(-dt*3.2);if(hOff>hMax)hOff=lerp(hOff,hMax,e);if(hOff<0)hOff=lerp(hOff,0,e);if(Math.abs(o-hOff)>.02)moveHist();if(now-hT>9000)setMode('live');}

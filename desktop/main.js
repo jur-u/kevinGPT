@@ -8,7 +8,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.enableSandbox();
 
 const TEST = process.argv.includes('--smoke-test');   // used by the automatic builds
-if (TEST) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+// Windows sometimes decides a window is covered when it isn't, and then it stops drawing him
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 if (TEST) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'kevingpt-')));
 const DATA = app.getPath('userData'), CFG = path.join(DATA, 'config.json'), KEYF = path.join(DATA, 'key.bin');
 const TOKEN = crypto.randomBytes(32).toString('hex');
@@ -149,7 +150,7 @@ ipcMain.handle('save', only(async s => {
   else if (str(s.key, 400)) writeKey(str(s.key, 400));
   else if (!readKey() || old.brain !== c.brain) throw new Error('Paste your key first.');
   writeCfg(c); starting = true;
-  try { await launch(); if (setup) setup.close(); } finally { starting = false; }
+  try { await launch(); if (setup) setup.close(); if (win) { win.show(); win.moveTop(); win.focus(); } } finally { starting = false; }
 }));
 ipcMain.on('menu', e => { if (win && e.sender === win.webContents) popup().popup({ window: win }); });
 
@@ -184,14 +185,16 @@ app.on('before-quit', () => { quitting = true; stopServer(); });
 async function smoke() {   // opens both windows, takes a picture of each, checks strangers get turned away
   const out = process.env.SMOKE_OUT || '.', wait = ms => new Promise(r => setTimeout(r, ms));
   let at = 'start'; const done = c => { stopServer(); app.exit(c); }, step = s => { at = s; console.log('at', s); };
-  setTimeout(() => { console.error('SMOKE stuck at', at); done(1); }, 320000);
+  setTimeout(() => { console.error('SMOKE stuck at', at); done(1); }, 200000);
   try {
     step('setup window'); await openSetup(); await wait(2500); fs.writeFileSync(path.join(out, 'setup.png'), (await setup.webContents.capturePage()).toPNG());
-    step('server'); writeCfg({ name: '', brain: 'ollama', model: 'gemma4:12b' }); starting = true; await launch(); setup.destroy();
+    step('server'); writeCfg({ name: '', brain: 'ollama', model: 'gemma4:12b' }); starting = true; await launch(); setup.destroy(); win.show(); win.moveTop(); win.focus();
+    await win.webContents.executeJavaScript('window.__n=0;(function f(){window.__n++;requestAnimationFrame(f)})();0'); const began = Date.now();
     step('intro'); const awake = () => win.webContents.executeJavaScript('!!window.__k&&!window.__k.booting');
-    for (let i = 0; i < 240 && !(await awake()); i++) await wait(1000);   // slow machines need longer for the intro
+    for (let i = 0; i < 120 && !(await awake()); i++) await wait(1000);   // slow machines need longer for the intro
     await wait(2500);
     fs.writeFileSync(path.join(out, 'kevin.png'), (await win.webContents.capturePage()).toPNG());
+    const n = await win.webContents.executeJavaScript('[window.__n,document.visibilityState]'); console.log('drew', (n[0] / (Date.now() - began) * 1000).toFixed(1), 'pictures a second,', n[1]);
     step('talking'); const up = await awake();
     const stranger = (await fetch(origin + '/')).status;
     const say = await win.webContents.executeJavaScript('fetch("/api/say",{method:"POST",body:JSON.stringify({text:"yo, it works",timing:true})}).then(r=>r.json()).then(d=>[d.wav.length,d.ph.length])');
