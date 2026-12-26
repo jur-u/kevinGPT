@@ -271,9 +271,11 @@ app.on('before-quit', () => { quitting = true; stopServer(); });
 
 async function voiceTest() {   // used by the automatic builds: download his voice for real and make him say something
   try {
+    const v = require('child_process').spawnSync(ENGINE, ['--gpu'], { encoding: 'utf8' }); console.log('voice program', v.status === null ? v.error || v.signal : '0x' + (v.status >>> 0).toString(16), v.stdout, v.stderr);
     console.log('card', JSON.stringify(await graphics()));
     let r = null; if (card.name) r = await getVoice().catch(e => { console.log('graphics card:', e.message); return null; });
-    if (!r && card.name) { const p = require('child_process').spawnSync(ENGINE, ['base.gguf', 'acoustic.gguf', 'kevin.voice'], { cwd: VDIR, input: '1\tYo.\n', env: { ...process.env, KV_VERBOSE: '1' }, timeout: 300000, maxBuffer: 1e8 }); console.log('why:', p.status, p.signal, String(p.stderr).split('\n').filter(l => l.trim()).slice(-25).join('\nVOICE-LOG ')); }
+    if (!r && !gotVoice()) await getVoice(['--cpu']).catch(e => console.log('processor:', e.message));
+    if (!r) { const p = require('child_process').spawnSync(ENGINE, ['base.gguf', 'acoustic.gguf', 'kevin.voice', ...(card.name ? [] : ['--cpu'])], { cwd: VDIR, input: '1\tYo.\n', env: { ...process.env, KV_VERBOSE: '1' }, timeout: 300000, maxBuffer: 1e8 }); if (p.status) console.log('why:', p.status, p.signal, String(p.stderr).split('\n').filter(l => l.trim()).slice(-25).join('\nVOICE-LOG ')); }
     if (r) console.log('on the graphics card', JSON.stringify(r));
     else console.log('on the processor', JSON.stringify(await getVoice(['--cpu'])));
     console.log('VOICE-OK', VDIR, r ? 'gpu' : 'cpu'); app.exit(0);
