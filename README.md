@@ -40,7 +40,7 @@ The first time he opens, he asks how he should think.
 | Right click | Settings, full screen, quit |
 | "remind me in 20 minutes to eat" | Reminds you |
 | "what's the weather" | Tells you, if you gave him a city |
-| "go bella mode" | Finds out what his friends think he looks like. Also christian, kevin, julian and jennezza. "Go back to normal mode" fixes him |
+| "go bella mode" | Finds out what his friends think he looks like. Also christian, kevin, julian and jennezza. "Go back to normal mode" fixes him. Or pick one from the menu under **modes** |
 
 You can rewrite who he is. Put your own `kevin.md` in his data folder (`%APPDATA%\kevinGPT` on Windows, `~/Library/Application Support/kevinGPT` on a Mac) and he reads that one instead.
 

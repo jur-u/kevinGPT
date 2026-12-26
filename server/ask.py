@@ -130,6 +130,16 @@ def look(t):
     """None if it isn't a mode, '' for normal, otherwise whose drawing"""
     import difflib
     t = re.sub(r"[^a-z' ]", ' ', t.lower()); t = re.sub(r'\s+', ' ', t).strip()
+    if re.search(r"^(?:please |ok |okay )?(?:go|change|switch|turn) (?:it )?back(?: please| now)?$", t): return ''
+    m = re.fullmatch(r"(?:please |yo |ok |okay |hey |now |can you |could you )*(?:stop|exit|quit|leave|end|cancel|get out of|turn off|no more)(?: the| this| being| with)? ?((?:[a-z']+ ){0,2}?)(?:mode|drawing)(?: please| now| off)?", t)
+    if m and (m[1].strip() in ('', 'the', 'this', 'that', 'drawing') or look(f'go {m[1].strip()} mode')): return ''
+    t = re.sub(r'(\b(?:mode|mood)) (?:real quick|for (?:me|a (?:sec|second|minute|bit))|again|right now|bro|dog|man|dude|yo|thanks|thank you)\b.*$', r'\1', t)
+    t = re.sub(r'^((?:go |go to |switch to )?[a-z]+?) ?(?:more?|moore|mohr|moor|mower)$', r'\1 mode', t) if re.match(r'(?:go |go to |switch to )?(?:bel|christ|krist|kev|jul|j[ae]n)', t) else t
+    m = re.fullmatch(r"(?:please |yo |hey )?(?:(?:go|switch|change|turn|be|do|show me|give me)(?: (?:in)?to| into| on| it to)? )?([a-z]+)(?: please| now)?", t)
+    if m:   # just the name, or "switch to bella"
+        for k, (v, _) in LOOKS.items():
+            if (m[1] == k or m[1] in v.split() and ' ' in t) and (k != 'kevin' or re.match(r'switch|change|turn', t)): return k
+        if m[1] in ('normal', 'regular', 'default'): return ''
     if re.search(r'\b(?:normal|regular|default|original|pixel) (?:mode|mood|mod|moe|face|kevin)\b|\b(?:back to|go|be) normal\b', t): return ''
     # short "go b..." lines: the start of the name is enough, he often hears "bella mode" as "bellomour"
     m = re.fullmatch(r"(?:please )?go(?:ing)? ?(?:to |into |in )?(?:(bel+[aeiou]?|b[ae]l+a)|(chri|kri|cri|kry)|(kev|kav)|(jul|jil|gil|jewel)|(j[ae]?n[eai]|gen[aei]|jin|gin|jez|jnez|van[ei]s))[a-z']*(?: ?(?:a |of )?m[a-z]{1,4})?(?: please| now)?", t)
@@ -144,6 +154,22 @@ def look(t):
         for k, (v, _) in LOOKS.items():
             if len(x) > 3 and difflib.get_close_matches(x, v.split(), 1, .74): return k
     return None
+
+NAMES = 'Go Bella mode. Go Christian mode. Go Kevin mode. Go Julian mode. Go Jennezza mode. Go back to normal mode.'
+def maybe_look(t):
+    """sounds like it could be one of the modes, but the name got mangled ("vela mode", "gen as a mode", "bellomone")"""
+    t = re.sub(r"[^a-z ]", '', t.lower()).strip()
+    t = re.sub(r'\s+(?:please|now|bro|dog)$', '', t)
+    return 0 < len(t.split()) <= 7 and look(t) is None and bool(re.search(r'(?:m[oa]+(?:de|ds?|od|at|ht|ld|ne|se|le|s|ve|te|t|e|w|wed|n)?|note)$', t))
+def close_look(first, second):
+    """second is what he heard when he was told the names. only believe it if it also resembles what he heard the first time"""
+    import difflib
+    k = look(second)
+    if k is None: return False
+    f = lambda s: re.sub(r'\b(?:go|bill|to|switch|please|back|into|mode)\b|[^a-z ]', '', s.lower()).replace(' ', '')
+    f = lambda s, g=f: re.sub(r'm[oa][a-z]{0,3}$|note$', '', g(s)).replace('z', 's').replace('j', 'g').replace('v', 'b').replace('ph', 'f')
+    name = (k or 'normal').replace('jennezza', 'jenesa')
+    return difflib.SequenceMatcher(None, f(first), f(name)).ratio() >= .5
 
 # ---------- what did he ask for? ----------
 def handle(said, c, now=None):

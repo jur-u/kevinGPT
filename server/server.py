@@ -259,6 +259,7 @@ def check_wake(raw):
             segs, _ = stt_model().transcribe(a, beam_size=1, language='en', condition_on_previous_text=False, without_timestamps=True)
             text = ' '.join(s.text.strip() for s in segs).strip()
     said = ask.wake(text)
+    if said and ask.maybe_look(said): said = again(a, said)
     print('hey kevinGPT check: %.1fs of sound, %.1fs to check, %s' % (len(a) / 16000, time.time() - t, 'yes' if said is not None else 'no'), flush=True)
     return {'wake': said is not None, 'text': said or ''}
 
@@ -275,7 +276,19 @@ def transcribe(audio_bytes):
     audio = decode(audio_bytes)
     with _slock:
         segs, _ = stt_model().transcribe(audio, beam_size=1, language='en', vad_filter=True)
-        return ' '.join(s.text.strip() for s in segs).strip()
+        text = ' '.join(s.text.strip() for s in segs).strip()
+    return again(audio, text) if ask.maybe_look(text) else text
+
+def again(audio, first):
+    # it sounded like a mode, but the name came out wrong. listen once more, this time knowing the names
+    try:
+        with _slock:
+            segs, _ = stt_model().transcribe(audio, beam_size=5, language='en', initial_prompt=ask.NAMES, condition_on_previous_text=False, without_timestamps=True)
+            text = ' '.join(s.text.strip() for s in segs).strip()
+        text = ask.wake(text) or text
+        return text if ask.close_look(first, text) else first
+    except Exception as e:
+        print('second listen:', type(e).__name__, flush=True); return first
 
 FILES = {'index.html': 'text/html; charset=utf-8', 'ui.css': 'text/css', 'ui.js': 'text/javascript; charset=utf-8',
          'kevin.js': 'text/javascript; charset=utf-8', 'face.json': 'application/json', 'dict.json': 'application/json',
