@@ -1,0 +1,63 @@
+name: dbg
+on: { push: { branches: [debug] } }
+permissions: {}
+jobs:
+  v:
+    permissions: { contents: read }
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env: { VULKAN_VERSION: 1.4.313.2 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 5 -o "$env:RUNNER_TEMP/vk.exe" "https://sdk.lunarg.com/sdk/download/$env:VULKAN_VERSION/windows/vulkansdk-windows-X64-$env:VULKAN_VERSION.exe"
+          Start-Process -Wait -FilePath "$env:RUNNER_TEMP/vk.exe" -ArgumentList '--accept-licenses','--default-answer','--confirm-command','install'
+          Add-Content $env:GITHUB_ENV "VULKAN_SDK=C:\VulkanSDK\$env:VULKAN_VERSION"
+          Add-Content $env:GITHUB_PATH "C:\VulkanSDK\$env:VULKAN_VERSION\bin"
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan-dev glslc spirv-headers vulkan-tools >/dev/null; vulkaninfo --summary | grep -i devicename || true
+          sed -i "s/^if win: flags/if not mac: flags/; s/, '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded', '-DCMAKE_POLICY_DEFAULT_CMP0091=NEW'//" voice/build.py
+      - shell: bash
+        env: { KV_WORK: "${{ runner.os == 'Windows' && 'C:/kv' || '' }}" }
+        run: python voice/build.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: 'engine-${{ runner.os }}', path: engine, retention-days: 1 }
+      - shell: bash
+        run: |
+          U=https://huggingface.co/DennisHuang648/VoxCPM2-GGUF/resolve/169f64d8b98bbaab1761e4ca3a83e6af653456cc
+          curl -fsSL -o base.gguf $U/VoxCPM2-BaseLM-Q8_0.gguf; curl -fsSL -o acoustic.gguf $U/VoxCPM2-Acoustic-F16.gguf
+          cp voice/kevin.voice .
+          cat > t.py <<'P'
+          import subprocess,time,threading,os,sys,urllib.request,zipfile,io,shutil
+          w=os.name=='nt'
+          if w:
+              z=zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(urllib.request.Request('https://sdk.lunarg.com/sdk/download/1.4.313.0/windows/VulkanRT-X64-1.4.313.0-Components.zip',headers={'User-Agent':'curl/8'})).read()))
+              open('engine/vulkan-1.dll','wb').write(z.read([x for x in z.namelist() if x.endswith('x64/vulkan-1.dll')][0]))
+          exe='engine/kevin-voice.exe' if w else './engine/kevin-voice'
+          if not w: os.chmod(exe,0o755)
+          print('cores',os.cpu_count());env=dict(os.environ,KV_VERBOSE='1',GGML_VK_VISIBLE_DEVICES='0');print(subprocess.run([exe,'--gpu'],env=env,capture_output=True).stdout)
+          for mode in (['--cpu'],[]) if not w else (['--cpu'],):
+              t=time.time();p=subprocess.Popen([exe,'base.gguf','acoustic.gguf','kevin.voice']+mode,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=open('err.txt','wb'),env=env)
+              k=threading.Timer(1200,p.kill);k.start();print(mode,p.stdout.readline(),'%.1f'%(time.time()-t),flush=True)
+              for i,x in enumerate(('Yo, what is good?','Bro, it is three in the morning. Go to sleep, dog.')):
+                  t=time.time()
+                  try: p.stdin.write(('1\t'+x+'\n').encode());p.stdin.flush();h=p.stdout.readline()
+                  except OSError as e: print(e);break
+                  print(h[:80],'%.1f'%(time.time()-t),flush=True)
+                  if h.startswith(b'WAV'):
+                      import wave;b=p.stdout.read(int(h.split()[1])*2);f=wave.open('out%d%s.wav'%(i,'c' if mode else 'g'),'wb');f.setnchannels(1);f.setsampwidth(2);f.setframerate(48000);f.writeframes(b);f.close()
+              p.stdin.close();k.cancel()
+              try:print('exit',p.wait(20))
+              except Exception:p.kill()
+              e=open('err.txt',errors='replace').read().split('\n');print('\n'.join('LOG '+l for l in e[-14:]),flush=True)
+              print('steps',[l for l in e if l.startswith('step')][:3])
+          os._exit(0)
+          P
+          python t.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: 'wav-${{ runner.os }}', path: 'out*.wav', retention-days: 1 }
