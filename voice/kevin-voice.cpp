@@ -16,6 +16,7 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <thread>
 #include <vector>
 #ifdef _WIN32
 #include <fcntl.h>
@@ -86,6 +87,7 @@ static bool say(VoxCPM2Runtime & rt, const VoiceFile & v, const std::string & li
             auto r = rt.decode_step(z, g);
             if (r.latent_patch.empty()) { why = rt.last_error().empty() ? "stopped early" : rt.last_error(); return false; }
             ++made;
+            if (std::getenv("KV_VERBOSE")) std::fprintf(stderr, "step %d at %.1fs\n", made, double(ggml_time_ms()) / 1000);
             if (made - 1 > g.min_steps && r.should_stop) break;
         }
         if (made >= n * 6 && turn < 2) continue;   // he got lost in the sentence. try again
@@ -133,6 +135,7 @@ int main(int argc, char ** argv) {
     const bool cpu = argc > 4 && !std::strcmp(argv[4], "--cpu");
     VoxCPM2Runtime rt;
     if (!rt.init(argv[1], argv[2], cpu ? 0 : -1, !cpu)) { std::printf("ERR %s\n", rt.last_error().c_str()); std::fflush(stdout); std::_Exit(1); }
+    rt.set_n_threads(int(std::max(1u, std::min(8u, std::thread::hardware_concurrency()))));   // more than the computer has makes them fight over it
     if (rt.feat_dim() != v.d || rt.patch_size() != v.p) { std::printf("ERR voice file does not fit the model\n"); std::fflush(stdout); std::_Exit(1); }
     const char * name = "cpu"; const char * kind = "cpu";
     if (!cpu)
