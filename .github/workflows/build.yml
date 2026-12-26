@@ -3,8 +3,6 @@ on:
   workflow_dispatch:
     inputs:
       voice: { description: 'Also download his real voice and test it (slow)', type: boolean, default: false }
-  push:
-    tags: ['v*']
 permissions: {}
 jobs:
   build:
