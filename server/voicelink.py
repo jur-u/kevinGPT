@@ -1,7 +1,7 @@
 """Optional: a better voice from another program on this same computer.
 If there is a voice.json with a password in his data folder, a voice program can call in here, pick up a line and send
 back the recording. It only answers this computer, and only with that password. No voice.json, no link.
-kevinGPT does not come with a voice program, and nobody has permission to clone Kevin's voice (see ASSETS.md)."""
+Most people don't need this: the app can make Kevin's real voice by itself (see realvoice.py)."""
 import hmac, io, json, queue, threading, time, wave
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs

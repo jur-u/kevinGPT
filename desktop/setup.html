@@ -8,8 +8,11 @@
 <div><label for="spk">Speaker</label><select id="spk"><option value="">Computer's default</option></select><button type="button" id="try">Test speaker</button></div></div>
 <fieldset><legend>Pick his brain</legend>
 <div class="tabs"><button type="button" data-b="ollama" aria-pressed="true">Free</button><button type="button" data-b="key" aria-pressed="false">My own AI key</button></div>
-<section id="free"><p id="say"></p><select id="local" aria-label="Brain" hidden></select><button type="button" id="act" class="line" hidden></button><div id="prog" hidden><i></i></div></section>
+<section id="free"><p id="say"></p><select id="local" aria-label="Brain" hidden></select><button type="button" id="act" class="line" hidden></button><div id="prog" class="bar" hidden><i></i></div></section>
 <section id="paid" hidden><div class="row"><select id="who" aria-label="Company"><option value="anthropic">Anthropic</option><option value="openai">OpenAI</option></select><input id="key" type="password" maxlength="400" placeholder="Paste your key" aria-label="Your AI key" autocomplete="off" spellcheck="false"></div>
 <select id="cloud" aria-label="Model" hidden></select><p>What you say gets sent to that company, and they charge you for it. Your key stays locked on this computer.</p></section></fieldset>
+<fieldset><legend>Pick his voice</legend>
+<div class="tabs"><button type="button" data-v="real" aria-pressed="true">Kevin's voice</button><button type="button" data-v="plain" aria-pressed="false">Simple voice</button></div>
+<section id="vox"><p id="vsay"></p><button type="button" id="vact" class="line" hidden></button><div id="vprog" class="bar" hidden><i></i></div></section></fieldset>
 <p id="err" role="alert"></p><button type="button" id="go">Wake him up</button><p class="small">He swears. A lot.</p>
 </main><script src="setup.js"></script></body></html>

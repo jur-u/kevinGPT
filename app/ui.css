@@ -21,6 +21,7 @@ body{--ease:cubic-bezier(.2,.85,.25,1);--acc:#b8ff2e;--on:#0a0a0b;--ink:#b8ff2e;
 /* words */
 #me{left:630px;top:134px;width:600px;font:500 30px/38px T,sans-serif;color:#8d8d93;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;transition:opacity .45s,transform .45s;text-wrap:balance}
 #him{left:618px;top:226px;width:626px;height:240px;overflow:hidden;font:500 48px/60px T,sans-serif;letter-spacing:-.015em;transition:opacity .6s,transform .6s;padding:0 12px}
+/* while he thinks, his mumbling sits next to the bubble, not under it */.thk #him{left:842px;top:250px;width:402px;font-size:40px}
 #him.soft{color:#dcdce0}
 #himt{text-wrap:pretty}#ht p{text-wrap:pretty}
 #himt span{clip-path:inset(-10px 100% -10px 0)}#himt span.s{animation:type var(--d) steps(var(--n)) forwards}@keyframes type{to{clip-path:inset(-10px -4px -10px 0)}}
@@ -30,12 +31,12 @@ body{--ease:cubic-bezier(.2,.85,.25,1);--acc:#b8ff2e;--on:#0a0a0b;--ink:#b8ff2e;
 #tile{left:630px;top:122px;height:84px;display:flex;align-items:center;gap:20px;transition:opacity .45s,transform .45s}#tile svg{height:66px;fill:#fff}#tile b{font:500 72px/84px T,sans-serif;letter-spacing:-.02em}#tile span{font:500 28px/36px T,sans-serif;color:#8d8d93;white-space:pre;margin-left:8px}
 .m-menu #tile,.m-kb #tile,.m-hist #tile,.m-moods #tile{opacity:0}
 /* thought bubble */
-#bub{left:540px;top:200px;width:300px;height:220px;display:none}#bub.on{display:block}
+#bub{left:540px;top:212px;width:300px;height:220px;display:none}#bub.on{display:block}
 #bub u{position:absolute;border-radius:50%;border:3px solid #e6e6e8;background:#000;animation:pop .3s var(--ease) backwards}
 #bub u:nth-child(1){left:18px;top:166px;width:14px;height:14px;animation-delay:.1s}#bub u:nth-child(2){left:40px;top:128px;width:26px;height:26px;animation-delay:.24s}
 #cloud{position:absolute;left:62px;top:4px;width:220px;height:140px;overflow:visible;animation:pop .4s var(--ease) .4s backwards}
 #cloud .o{fill:#e6e6e8}#cloud .n{fill:#000}#ic{fill:var(--ink)}
-#bub.bye u,#bub.bye svg{animation:bye .22s forwards}
+#bub.bye u,#bub.bye svg{animation:bye .13s forwards}
 @keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.1)}}@keyframes bye{to{transform:scale(1.25);opacity:0}}
 #cloud g{animation:swap .28s var(--ease)}@keyframes swap{from{opacity:0;transform:translateY(8px)}}
 .w1{animation:wob .9s infinite}.w2{animation:wob .9s .15s infinite}.w3{animation:wob .9s .3s infinite}@keyframes wob{0%,60%,100%{transform:none}30%{transform:translateY(-10px)}}

@@ -120,7 +120,7 @@ def brain(history):
 
 def warm():
     SHOWN.wait(20)
-    if link(): link().warm()
+    get_ready()
     try:
         voice()
     except Exception as e:
@@ -180,10 +180,30 @@ def link():
             except Exception as e: print('voice link:', type(e).__name__, flush=True); return None
         return _link
 
+_real = None
+def real():
+    """Kevin's real voice, if it's downloaded and picked in the settings"""
+    global _real
+    with _llock:
+        if _real is None and cfg().get('voice') == 'real':
+            import realvoice
+            _real = realvoice.find(DATA, ROOT) or False
+        return _real if _real and _real.on() else None
+
+def get_ready():
+    k = real() or link()
+    if k: k.warm()
+
 def speak_timed(text):
+    k = real()
+    if k:
+        try: return speak_as_him(k, text)
+        except Exception as e: print('back to the plain voice:', type(e).__name__, flush=True); return speak_piper(text)
     k = link()
-    if not k: return speak_piper(text)
-    # this computer has its own voice for him, so never fall back to the plain one. if it's not there, he just shows the words
+    # with the voice program, never fall back to the plain voice. if it's not there, he just shows the words
+    return speak_as_him(k, text) if k else speak_piper(text)
+
+def speak_as_him(k, text):
     import numpy as np, kvoice
     if not k.wait_on(8): raise RuntimeError('voice program is not running')
     say, got = kvoice.tidy(text), {}
@@ -379,7 +399,7 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             data = {}
         if self.path == '/api/chat':
-            if link(): link().warm()   # get his voice ready while he thinks
+            get_ready()   # get his voice ready while he thinks
             try:
                 H_ = data.get('history', []); r = None
                 try: r = ask.handle(str(H_[-1].get('content', '')), cfg()) if H_ else None
@@ -417,6 +437,12 @@ def selftest():
     text = transcribe(raw); print('voice %d bytes, %d mouth sounds, heard: %s' % (len(raw), len(d['ph']), text), flush=True)
     assert len(raw) > 20000 and len(d['ph']) > 10 and 'weather' in text.lower()
     assert ask.wake('Hey Kevin GPT, what is up') is not None and ask.wake('hey Kevin') is None
+    if os.environ.get('KEVIN_VOICE_OUT'):   # and once more in his real voice
+        assert real(), 'real voice not found'
+        for i, t in enumerate(("Yo, it's kevinGPT. What do you want, dog?", "Bella mode. Damn, look at me. I look adorable.")):
+            n = time.time(); d = speak_as_him(real(), t); raw = base64.b64decode(d['wav'])
+            with open(os.path.join(os.environ['KEVIN_VOICE_OUT'], 'line%d.wav' % i), 'wb') as f: f.write(raw)
+            print('real voice %.1fs, %d mouth sounds, heard: %s' % (time.time() - n, len(d['ph']), transcribe(raw)), flush=True)
     print('KEVIN-OK', flush=True)
 
 def main():
@@ -448,7 +474,7 @@ SHOWN = threading.Event()
 def warm_up():
     # his face goes first. loading the voice and the ears is heavy, and doing it at the same time can starve the page
     SHOWN.wait(20); time.sleep(.5)
-    for f in (link, voice, stt_model): _quiet(f)
+    for f in (link, real, voice, stt_model): _quiet(f)
 
 def _quiet(f):
     try: f()

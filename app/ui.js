@@ -64,7 +64,7 @@ function play(buf,ph,at){const t0=performance.now()+(at-snd.ctx.currentTime)*100
 // a real recording of Kevin
 let lastClip={};async function clip(k,quiet){const L=CLIPS[k];if(!L||!L.length||!snd.voice||!audio())return false;const c=rnd(L.length>1?L.filter(x=>x!==lastClip[k]):L);lastClip[k]=c;
  try{if(!c.b)c.b=await snd.ctx.decodeAudioData(await(await fetch('clips/'+c.f)).arrayBuffer());}catch(e){return false;}
- if(playing||miming||(quiet&&!busy))return false;run++;const K=him(c.t),at=snd.ctx.currentTime+.06,ws=wordTimes(c.ph),t0=play(c.b,c.ph,at);playing=true;clipEnd=at+c.b.duration;K.at=i=>t0+pick2(ws,K.count,i)-40;
+ if(playing||miming||(quiet&&!busy))return false;run++;const K=him(c.t),at=snd.ctx.currentTime+(bub?.22:.06),ws=wordTimes(c.ph),t0=play(c.b,c.ph,at);playing=true;clipEnd=at+c.b.duration;K.at=i=>t0+pick2(ws,K.count,i)-40;
  const me=src;me.onended=()=>{if(src!==me)return;playing=false;src=null;kev.hush();if(KT===K)showAll(K,1500);};return true;}
 async function real(k){if(!await clip(k)&&SAY[k])mutterText(line(k));}
 const cut=s=>{const L=(s.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g)||[s]).map(x=>x.trim()).filter(Boolean),o=[];for(const x of L){if(o.length&&(o[o.length-1].length<14||x.length<9))o[o.length-1]+=' '+x;else o.push(x);}return o;};
@@ -74,7 +74,7 @@ async function say(s,mood,special){lastSay=s;let K=null;const my=++run,open=()=>
   let nx=get(C[0]),end=0,w0=0;K=null;const W0=[];
   for(let i=0;i<C.length;i++){const d=await nx;if(my!==run&&K)return;if(i+1<C.length){nx=get(C[i+1]);nx.catch(()=>{});}
    if(!K){while(playing)await wait(60);open();run=my;K=him(C.join(' '));if(TILE){tile(TILE);TILE=null;}K.at=j=>W0[j]??Infinity;K.cur=true;}
-   if(KT!==K)return;const at=Math.max(snd.ctx.currentTime+.07,end+.1),n=C[i].split(/\s+/).filter(Boolean).length,ws=wordTimes(d.ph),t0=play(d.buf,d.ph,at);playing=true;for(let j=0;j<n;j++)W0[w0+j]=t0+pick2(ws,n,j)-40;w0+=n;end=at+d.buf.duration;
+   if(KT!==K)return;const at=Math.max(snd.ctx.currentTime+(i?.07:.2),end+.1),n=C[i].split(/\s+/).filter(Boolean).length,ws=wordTimes(d.ph),t0=play(d.buf,d.ph,at);playing=true;for(let j=0;j<n;j++)W0[w0+j]=t0+pick2(ws,n,j)-40;w0+=n;end=at+d.buf.duration;
    const last=i===C.length-1,me=src;if(last)me.onended=()=>{if(my!==run)return;playing=false;src=null;kev.hush();if(KT===K)showAll(K);idleReset();if(mood&&kev.S[mood])setTimeout(()=>{if(!busy&&!playing&&!miming)kev.mood(mood);},250);};}
   return;}catch(e){console.warn('voice',e);if(K)return;}
  open();K=him(s);if(TILE){tile(TILE);TILE=null;}mouth(s,K,()=>{playing=miming=false;kev.hush();if(KT===K)showAll(K);idleReset();if(mood&&kev.S[mood])setTimeout(()=>{if(!busy&&!playing&&!miming)kev.mood(mood);},250);});}
@@ -92,10 +92,10 @@ const IC={burger:['..#######..','.#########.','##.#.#.#.##','###########','.....
 const CLOUD=[[66,82,32],[98,52,38],[142,48,36],[170,78,32],[132,92,30],[92,94,28]];let bub=null,tk=0,ti=0;
 $('cloud').innerHTML=CLOUD.map(([x,y,r])=>`<circle class="o" cx="${x}" cy="${y}" r="${r}"/>`).join('')+CLOUD.map(([x,y,r])=>`<circle class="n" cx="${x}" cy="${y}" r="${r-3.5}"/>`).join('')+'<g fill="#fff" id="ic"></g>';
 function pic(k){const g=$('ic'),n=g.cloneNode(false),s=IC[k];n.innerHTML=s?dots(s,5,2.2,118-s[0].length*2.5,70-s.length*2.5):[0,1,2].map(i=>`<rect class="w${i+1}" x="${90+i*24}" y="66" width="10" height="10"/>`).join('');g.replaceWith(n);}
-function think(v){const n=performance.now(),b=$('bub');if(v){bub={ic:null,next:n+1700,end:0};tk=0;ti=0;b.className='';void b.offsetWidth;pic(null);b.className='on';}else if(bub){pic('yes');bub.end=n+260;}}
-function drawThink(now){if(!bub)return;if(!bub.end){if(kev&&!kev.mo&&now>tk){kev.mood(['look_up','look_b','thinking','look_up','look_a','hmm'][ti++%6]);tk=now+1900+Math.random()*700;}
+function think(v){const n=performance.now(),b=$('bub');if(v){bub={ic:null,next:n+1700,end:0};tk=0;ti=0;b.className='';void b.offsetWidth;pic(null);b.className='on';body.classList.add('thk');}else{body.classList.remove('thk');if(bub){b.classList.add('bye');burst(178,72,22,.9,60);sfx.pop();bub=null;setTimeout(()=>{if(!bub)b.className='';},150);}}}
+function drawThink(now){if(!bub)return;{if(kev&&!kev.mo&&now>tk){kev.mood(['look_up','look_b','thinking','look_up','look_a','hmm'][ti++%6]);tk=now+1900+Math.random()*700;}
   if(now>bub.next){let k;do k=rnd(Object.keys(IC));while(k===bub.ic||k==='yes');bub.ic=Math.random()<.25?null:k;pic(bub.ic);bub.next=now+1000+Math.random()*500;sfx.bub();}}
- else if(now>bub.end){$('bub').classList.add('bye');burst(178,69,22,.9,60);sfx.pop();bub=null;setTimeout(()=>{if(!bub)$('bub').className='';},230);}}
+}
 // ================= microphone =================
 const trail=[];
 async function mic(){if(busy||hearing)return;if(rec){rec.stop();return;}hush();audio();

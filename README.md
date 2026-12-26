@@ -28,6 +28,16 @@ The first time he opens, he asks how he should think.
 - **Free.** He uses [Ollama](https://ollama.com), a free app that runs AI on your own computer. He walks you through it. The brain is about 7.5 GB, and you want 8 GB of memory at the very least, 16 GB if you want him smarter. No graphics card means slow answers.
 - **Your own AI key.** Works with Anthropic or OpenAI. Better for weak computers, but they charge you for it.
 
+## Give him his voice
+
+He comes with a simple computer voice. In the same window you can download the real one, which sounds like Kevin and says whatever kevinGPT comes up with.
+
+- It's a 3.6 GB download, and you need about 5 GB of free space.
+- Windows needs a graphics card with at least 6 GB of memory (NVIDIA, AMD or Intel). A Mac needs 16 GB of memory.
+- The app checks your computer first and tells you how fast it is.
+- The free brain and his voice share your graphics card. If he gets slow, use a smaller brain.
+- The first thing he says takes longer, because the voice has to load. It closes again after 15 quiet minutes.
+
 ## Use him
 
 | Do this | He does this |
@@ -36,7 +46,7 @@ The first time he opens, he asks how he should think.
 | Just start typing, or click the keyboard next to the mic | Reads it and answers |
 | Esc | Opens the menu |
 | Click his face | Gets mad |
-| Menu > settings | Pick your mic, speaker, city and brain |
+| Menu > settings | Pick your mic, speaker, city, brain and voice |
 | Right click | Settings, full screen, quit |
 | "remind me in 20 minutes to eat" | Reminds you |
 | "what's the weather" | Tells you, if you gave him a city |
@@ -56,11 +66,12 @@ More in [SECURITY.md](SECURITY.md).
 
 ## Build him yourself
 
-You need Python 3.13 and Node 24.
+You need Python 3.13 and Node 24. For his real voice you also need CMake and a C++ compiler, and on Windows the [Vulkan SDK](https://vulkan.lunarg.com). Skip `voice/build.py` and he still works, with the simple voice.
 
 ```
 pip install -r requirements-build.txt
 python tools/get_models.py
+python voice/build.py
 python tools/build_server.py
 cd desktop
 npm ci
@@ -71,6 +82,6 @@ The installer ends up in `dist`.
 
 ## What you can and can't do with him
 
-The code is free under the [GPL v3](LICENSE). **Kevin isn't.** His face, his voice recordings and the drawings are of a real person, and he said yes to them being in this app, not to anything else. Don't clone his voice, don't train anything on him, and don't use him to pretend to be him. The full list is in [ASSETS.md](ASSETS.md).
+The code is free under the [GPL v3](LICENSE). **Kevin isn't.** His face, his voice recordings and the drawings are of a real person, and he said yes to them being in this app, not to anything else. Don't use his voice anywhere else, don't train anything on him, and don't pretend to be him. If you post a clip, say it's kevinGPT. The full list is in [ASSETS.md](ASSETS.md).
 
 If someone asks, he'll tell them he's an AI.

@@ -84,8 +84,8 @@ function watch(w) {   // if he freezes or crashes while waking up, wake him up a
 function openSetup() {
   if (setup) { setup.focus(); return; }
   const room = screen.getPrimaryDisplay().workAreaSize.height - 60;
-  setup = new BrowserWindow({ width: 640, height: Math.min(760, room), useContentSize: true, resizable: false, maximizable: false, fullscreenable: false, backgroundColor: '#000000', title: 'kevinGPT settings', autoHideMenuBar: true, webPreferences: safe('preload-setup.js') });
-  lock(setup); setup.on('closed', () => { setup = null; if (pulling) pulling.abort(); if (!win && !quitting && !starting) app.quit(); });
+  setup = new BrowserWindow({ width: 640, height: Math.min(980, room), useContentSize: true, resizable: false, maximizable: false, fullscreenable: false, backgroundColor: '#000000', title: 'kevinGPT settings', autoHideMenuBar: true, webPreferences: safe('preload-setup.js') });
+  lock(setup); setup.on('closed', () => { setup = null; if (pulling) pulling.abort(); if (getting) getting.abort(); if (!win && !quitting && !starting) app.quit(); });
   return setup.loadFile(path.join(__dirname, 'setup.html'));
 }
 const popup = () => Menu.buildFromTemplate([
@@ -112,7 +112,7 @@ async function json(url, opt = {}, ms = 15000) {
 }
 ipcMain.handle('state', only(() => {
   const c = readCfg() || {}, gb = Math.round(os.totalmem() / 2 ** 30);
-  return { name: c.name || '', city: c.city || '', brain: c.brain || 'ollama', model: c.model || '', mic: c.mic || '', speaker: c.speaker || '', hasKey: !!readKey(), gb, best: gb >= 15 ? 'gemma4:12b' : 'gemma4:e2b', first: !readCfg() };
+  return { name: c.name || '', city: c.city || '', brain: c.brain || 'ollama', model: c.model || '', mic: c.mic || '', speaker: c.speaker || '', voice: c.voice || 'real', hasKey: !!readKey(), gb, best: gb >= 15 ? 'gemma4:12b' : 'gemma4:e2b', first: !readCfg() };
 }));
 ipcMain.handle('ollama', only(async () => {
   try { return { on: true, models: (await json(OLLAMA + '/api/tags', {}, 2500)).models.map(m => m.name) }; } catch { return { on: false, models: [] }; }
@@ -138,6 +138,79 @@ ipcMain.handle('pull', only(async name => {
     return true;
   } finally { pulling = null; }
 }));
+// ---------- Kevin's real voice: two model files, one exact version, checked after the download ----------
+const VMODEL = 'https://huggingface.co/DennisHuang648/VoxCPM2-GGUF/resolve/169f64d8b98bbaab1761e4ca3a83e6af653456cc/';
+const VFILES = [['base.gguf', 'VoxCPM2-BaseLM-Q8_0.gguf', 1727309920, '0113177abd11303503bf0b705e1613ec5f0a8508cc74a7dfd0f99312b962a962'], ['acoustic.gguf', 'VoxCPM2-Acoustic-F16.gguf', 1825096352, '5bde898488ad635ff55d24da53543768fa33d5e5cdc538ce190e5ef831038e85']];
+const VDIR = path.join(DATA, 'voice'), VALL = VFILES.reduce((a, f) => a + f[2], 0), size = p => { try { return fs.statSync(p).size; } catch { return 0; } };
+const inside = (...p) => app.isPackaged ? path.join(process.resourcesPath, 'server', '_internal', ...p) : path.join(__dirname, '..', ...p);
+const ENGINE = inside('engine', process.platform === 'win32' ? 'kevin-voice.exe' : 'kevin-voice');
+const gotVoice = () => VFILES.every(f => size(path.join(VDIR, f[0])) === f[2]);
+let getting = null, card = null;
+function run(args, ms, opt = {}, input = '') {   // runs the voice program once and gives back what it said
+  return new Promise((ok, no) => {
+    const p = spawn(ENGINE, args, { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'], ...opt }), out = [], at = []; let n = 0;
+    const t = setTimeout(() => p.kill(), ms);
+    p.stdout.on('data', d => { out.push(d); n += d.length; at.push([n, Date.now()]); }); p.stdin.on('error', () => {});
+    p.on('error', e => { clearTimeout(t); no(e); }); p.on('close', () => { clearTimeout(t); ok({ out: Buffer.concat(out), at }); }); p.stdin.end(input);
+  });
+}
+async function graphics() {
+  if (card) return card;
+  let m = null; try { m = /^GPU (\d+) (own|shared) (.*)$/m.exec((await run(['--gpu'], 30000)).out.toString()); } catch {}
+  return card = m ? { gb: Math.round(m[1] / 1024), ok: +m[1] >= (m[2] === 'own' ? 5800 : 7000), name: m[3].trim().slice(0, 60) } : { ok: false, name: '' };
+}
+ipcMain.handle('voice', only(async () => ({ ...await graphics(), have: gotVoice(), size: VALL })));
+ipcMain.handle('get-voice', only(() => getVoice()));
+async function getVoice(extra) {
+  if (getting) throw new Error('Already on it.');
+  getting = new AbortController(); const tell = d => { if (setup) setup.webContents.send('voice', d); };
+  try {
+    fs.mkdirSync(VDIR, { recursive: true }); let before = 0;
+    const need = VALL - VFILES.reduce((a, f) => a + Math.min(f[2], size(path.join(VDIR, f[0])) || size(path.join(VDIR, f[0] + '.part'))), 0), disk = fs.statfsSync(VDIR);
+    if (disk.bavail * disk.bsize < need + 1e9) throw new Error('Not enough space on this computer. It needs about 5 GB free.');
+    for (const [name, far, total, want] of VFILES) {
+      const file = path.join(VDIR, name), part = file + '.part';
+      if (size(file) !== total) {
+        for (let turn = 0; size(part) < total; turn++) {   // picks up where it stopped if the internet drops
+          const from = size(part);
+          try {
+            const r = await fetch(VMODEL + far, { headers: from ? { Range: `bytes=${from}-` } : {}, signal: getting.signal });
+            if (!r.ok) throw new Error('The download site said no (' + r.status + ').');
+            const f = fs.createWriteStream(part, { flags: from && r.status === 206 ? 'a' : 'w' }); let n = r.status === 206 ? from : 0, last = 0;
+            try {
+              for await (const b of r.body) {
+                if (!f.write(b)) await new Promise((ok, no) => { f.once('drain', ok); f.once('error', no); });
+                n += b.length; if (n > total) throw new Error('That isn\'t the right file.'); if (Date.now() - last > 200) { last = Date.now(); tell({ done: before + n, total: VALL }); }
+              }
+            } finally { await new Promise(ok => { f.on('close', ok); f.on('error', ok); f.end(); }); }
+          } catch (e) { if (getting.signal.aborted || turn > 5) throw e; await new Promise(r => setTimeout(r, 3000)); }
+        }
+        tell({ step: 'Checking the file…' });
+        const h = crypto.createHash('sha256'); for await (const b of fs.createReadStream(part, { highWaterMark: 1 << 22 })) h.update(b);
+        if (h.digest('hex') !== want) { fs.rmSync(part, { force: true }); throw new Error('The download got damaged. Try again.'); }
+        fs.renameSync(part, file);
+      }
+      before += total;
+    }
+    tell({ step: 'Trying it out…' }); return await tryVoice(extra);
+  } finally { getting = null; }
+}
+async function tryVoice(extra = []) {   // says two lines and times the second one. the first one includes warming up
+  fs.copyFileSync(inside('voice', 'kevin.voice'), path.join(VDIR, 'kevin.voice'));
+  const r = await run(['base.gguf', 'acoustic.gguf', 'kevin.voice', ...extra], 600000, { cwd: VDIR }, '1\tYo, what is good?\n1\tBro, it is three in the morning. Go to sleep, dog.\n');
+  let i = 0; const line = () => { const e = r.out.indexOf(10, i), s = r.out.toString('latin1', i, e); i = e + 1; return s; }, when = n => (r.at.find(a => a[0] >= n) || [0, 0])[1];
+  const ready = line(); if (!ready.startsWith('READY')) throw new Error('His voice won\'t start on this computer, so he keeps the simple one.');
+  const S = []; for (let k = 0; k < 2; k++) { const m = /^WAV (\d+) (\d+)$/.exec(line()); if (!m) throw new Error('His voice won\'t start on this computer, so he keeps the simple one.'); i += m[1] * 2; S.push([when(i), m[1] / m[2]]); }
+  const took = (S[1][0] - S[0][0]) / 1000; return { took: +took.toFixed(1), slow: took / S[1][1] > 2.5, on: ready.slice(6), secs: +S[1][1].toFixed(1) };
+}
+ipcMain.handle('drop-voice', only(async () => {
+  const c = readCfg(); starting = true;
+  try {
+    if (c) stopServer(); await new Promise(r => setTimeout(r, 800));
+    if (c) writeCfg({ ...c, voice: 'plain' });
+    fs.rmSync(VDIR, { recursive: true, force: true, maxRetries: 10, retryDelay: 400 }); if (c) await launch(); if (setup) setup.focus();
+  } finally { starting = false; }
+}));
 ipcMain.handle('models', only(async (kind, key) => {
   key = str(key, 400) || readKey(); if (!key) throw new Error('Paste your key first.');
   if (kind === 'anthropic') {
@@ -149,7 +222,7 @@ ipcMain.handle('models', only(async (kind, key) => {
   return { models: d, best: d.find(m => /mini|luna/.test(m)) || d[0] };
 }));
 ipcMain.handle('save', only(async s => {
-  const old = readCfg() || {}, c = { name: str(s.name, 40), city: str(s.city, 80), brain: ['ollama', 'anthropic', 'openai'].includes(s.brain) ? s.brain : 'ollama', model: str(s.model, 80), mic: str(s.mic, 200), speaker: str(s.speaker, 200) };
+  const old = readCfg() || {}, c = { name: str(s.name, 40), city: str(s.city, 80), brain: ['ollama', 'anthropic', 'openai'].includes(s.brain) ? s.brain : 'ollama', model: str(s.model, 80), mic: str(s.mic, 200), speaker: str(s.speaker, 200), voice: s.voice === 'real' ? 'real' : 'plain' };
   if (!c.model) throw new Error('Pick a brain first.');
   if (c.city && c.city === old.city && old.lat != null) Object.assign(c, { lat: old.lat, lon: old.lon, units: old.units });
   else if (c.city) {
@@ -185,6 +258,7 @@ app.whenReady().then(async () => {
   // the windows may only load his own files. everything online goes through the code above
   S.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !(d.url.startsWith('file://') || d.url.startsWith('blob:') || d.url.startsWith('data:') || d.url.startsWith('devtools:') || (origin && d.url.startsWith(origin + '/'))) }));
   menu();
+  if (process.argv.includes('--voice-test')) return voiceTest();
   if (TEST) return smoke();
   try {
     if (process.platform === 'darwin') systemPreferences.askForMediaAccess('microphone').catch(() => {});
@@ -195,6 +269,15 @@ app.on('second-instance', () => { const w = win || setup; if (w) { if (w.isMinim
 app.on('window-all-closed', () => { if (!starting) app.quit(); });
 app.on('before-quit', () => { quitting = true; stopServer(); });
 
+async function voiceTest() {   // used by the automatic builds: download his voice for real and make him say something
+  try {
+    console.log('card', JSON.stringify(await graphics()));
+    let r = null; if (card.name) r = await getVoice().catch(e => { console.log('graphics card:', e.message); return null; });
+    if (r) console.log('on the graphics card', JSON.stringify(r));
+    else console.log('on the processor', JSON.stringify(await getVoice(['--cpu'])));
+    console.log('VOICE-OK', VDIR, r ? 'gpu' : 'cpu'); app.exit(0);
+  } catch (e) { console.error('VOICE failed', e); app.exit(1); }
+}
 async function smoke() {   // opens both windows, takes a picture of each, checks strangers get turned away
   const out = process.env.SMOKE_OUT || '.', wait = ms => new Promise(r => setTimeout(r, ms));
   let at = 'start'; const done = c => { stopServer(); app.exit(c); }, step = s => { at = s; console.log('at', s); };
