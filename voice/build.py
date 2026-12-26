@@ -18,8 +18,7 @@ if not os.path.isdir(os.path.join(SRC, '.git')):
     run('git', '-C', SRC, 'config', 'core.longpaths', 'true')
 run('git', '-C', SRC, 'fetch', '-q', '--depth', '1', 'origin', VERSION); run('git', '-C', SRC, 'checkout', '-q', '-f', VERSION)
 
-# 1. some compilers don't accept this line twice under two names, and Windows needs to be told what text is
-fix(os.path.join(SRC, 'src', 'llama-model-loader.cpp'), ('    template bool llama_model_loader::get_key_or_arr<std::array<uint32_t, 512>>(enum llm_kv kid, std::array<uint32_t, 512> & result, uint32_t n, bool required);\n', '', 1))
+# 1. Windows needs to be told what text is
 fix(os.path.join(SRC, 'src', 'llama-mmap.h'), ('#pragma once\n', '#pragma once\n\n#include <string>\n', 1))
 # 2. his lines are short, so it doesn't need room for half an hour of talking
 fix(os.path.join(V, 'voxcpm2_llm.cpp'), ('= 32768;', '= 4096;', 1))
