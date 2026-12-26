@@ -179,7 +179,7 @@ async function getVoice(extra) {
             const f = fs.createWriteStream(part, { flags: from && r.status === 206 ? 'a' : 'w' }); let n = r.status === 206 ? from : 0, last = 0;
             try {
               for await (const b of r.body) {
-                if (!f.write(b)) await new Promise((ok, no) => { f.once('drain', ok); f.once('error', no); });
+                if (!f.write(b)) await new Promise((ok, no) => { const end = e => { f.off('drain', end); f.off('error', end); e ? no(e) : ok(); }; f.on('drain', end); f.on('error', end); });
                 n += b.length; if (n > total) throw new Error('That isn\'t the right file.'); if (Date.now() - last > 200) { last = Date.now(); tell({ done: before + n, total: VALL }); }
               }
             } finally { await new Promise(ok => { f.on('close', ok); f.on('error', ok); f.end(); }); }
@@ -273,6 +273,7 @@ async function voiceTest() {   // used by the automatic builds: download his voi
   try {
     console.log('card', JSON.stringify(await graphics()));
     let r = null; if (card.name) r = await getVoice().catch(e => { console.log('graphics card:', e.message); return null; });
+    if (!r && card.name) { const p = require('child_process').spawnSync(ENGINE, ['base.gguf', 'acoustic.gguf', 'kevin.voice'], { cwd: VDIR, input: '1\tYo.\n', env: { ...process.env, KV_VERBOSE: '1' }, timeout: 300000, maxBuffer: 1e8 }); console.log('why:', p.status, p.signal, String(p.stderr).split('\n').filter(l => l.trim()).slice(-25).join('\nVOICE-LOG ')); }
     if (r) console.log('on the graphics card', JSON.stringify(r));
     else console.log('on the processor', JSON.stringify(await getVoice(['--cpu'])));
     console.log('VOICE-OK', VDIR, r ? 'gpu' : 'cpu'); app.exit(0);

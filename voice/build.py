@@ -1,5 +1,5 @@
 """Builds kevin-voice, the small program that makes Kevin's real voice on a graphics card (Vulkan on Windows, Metal on Mac).
-It takes one exact version of llama.cpp-omni (MIT), makes four small fixes, and compiles it with kevin-voice.cpp on top.
+It takes one exact version of llama.cpp-omni (MIT), makes a few small fixes, and compiles it with kevin-voice.cpp on top.
 You need git, CMake and a C++ compiler, and on Windows also the Vulkan SDK. The result goes to engine/."""
 import os, shutil, subprocess as S, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
@@ -18,8 +18,9 @@ if not os.path.isdir(os.path.join(SRC, '.git')):
     run('git', '-C', SRC, 'config', 'core.longpaths', 'true')
 run('git', '-C', SRC, 'fetch', '-q', '--depth', '1', 'origin', VERSION); run('git', '-C', SRC, 'checkout', '-q', '-f', VERSION)
 
-# 1. newer compilers don't accept this line twice under two names
+# 1. some compilers don't accept this line twice under two names, and Windows needs to be told what text is
 fix(os.path.join(SRC, 'src', 'llama-model-loader.cpp'), ('    template bool llama_model_loader::get_key_or_arr<std::array<uint32_t, 512>>(enum llm_kv kid, std::array<uint32_t, 512> & result, uint32_t n, bool required);\n', '', 1))
+fix(os.path.join(SRC, 'src', 'llama-mmap.h'), ('#pragma once\n', '#pragma once\n\n#include <string>\n', 1))
 # 2. his lines are short, so it doesn't need room for half an hour of talking
 fix(os.path.join(V, 'voxcpm2_llm.cpp'), ('= 32768;', '= 4096;', 1))
 # 3. reuse memory between steps instead of keeping everything: 2 GB less at the start of every line

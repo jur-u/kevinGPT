@@ -28,7 +28,7 @@ Kevin can change his mind. If he does, these files come out of here, and we ask 
 | Piper (makes the voice) | Open Home Foundation | GPL-3.0-or-later |
 | "ryan" voice for Piper, trained on RyanSpeech. Changed so it also reports how long each sound lasts | Rhasspy, Rohola Zandie and others | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), so not for anything you sell |
 | VoxCPM2 (makes Kevin's real voice). Downloaded from Hugging Face only if you ask for it, [converted by DennisHuang648](https://huggingface.co/DennisHuang648/VoxCPM2-GGUF) | OpenBMB | Apache 2.0 |
-| llama.cpp-omni (runs VoxCPM2). Four small changes, listed in `voice/build.py` | The ggml authors, tc-mb | MIT |
+| llama.cpp-omni (runs VoxCPM2). A few small changes, listed in `voice/build.py` | The ggml authors, tc-mb | MIT |
 | Whisper base.en (hears you) | OpenAI, converted by Systran | MIT |
 | faster-whisper, CTranslate2, ONNX Runtime | Systran, OpenNMT, Microsoft | MIT |
 | Creato Display font | Anugrah Pasau (Lafontype) | SIL Open Font License 1.1 |
