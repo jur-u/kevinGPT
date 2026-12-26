@@ -3,7 +3,7 @@ It takes one exact version of llama.cpp-omni (MIT), makes a few small fixes, and
 You need git, CMake and a C++ compiler, and on Windows also the Vulkan SDK. The result goes to engine/."""
 import os, shutil, subprocess as S, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-URL, VERSION = 'https://github.com/tc-mb/llama.cpp-omni.git', '5b7bb3b3e4aa31db0174226eaf454cf6b323dd68'
+URL, VERSION = 'https://github.com/tc-mb/llama.cpp-omni.git', '6d905c5f894c01188be50c3c6d0eefb28c2cb73c'
 WORK = os.environ.get('KV_WORK') or os.path.join(ROOT, 'build-voice'); SRC = os.path.join(WORK, 'src'); V = os.path.join(SRC, 'tools', 'omni', 'voxcpm2')
 def run(*a, **k): print('+', *a, flush=True); S.run(a, check=True, **k)
 def fix(path, *pairs):
