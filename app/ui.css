@@ -42,7 +42,7 @@ body{--ease:cubic-bezier(.2,.85,.25,1);--acc:#b8ff2e;--on:#0a0a0b;--ink:#b8ff2e;
 .w1{animation:wob .9s infinite}.w2{animation:wob .9s .15s infinite}.w3{animation:wob .9s .3s infinite}@keyframes wob{0%,60%,100%{transform:none}30%{transform:translateY(-10px)}}
 /* mic */
 #mic{box-shadow:inset 0 0 0 4px var(--edge);right:44px;bottom:44px;width:116px;height:116px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:transform .16s,opacity .4s;background:var(--acc)}
-#typ{right:184px;bottom:60px;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:#141416;transition:transform .16s,opacity .4s,background .2s}#typ svg{height:40px;fill:#fff;display:block}#typ:hover{background:#232327}
+#typ{right:204px;bottom:60px;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:#141416;transition:transform .16s,opacity .4s,background .2s}#typ svg{height:40px;fill:#fff;display:block}#typ:hover{background:#232327}
 #mic.dn,#typ.dn{transform:scale(.9)}#mic em{display:block;height:60px}#mic svg{height:60px;fill:var(--on)}
 #mic s{position:absolute;inset:-12px;border-radius:50%;border:3px solid var(--ink);opacity:0}
 .listening #mic{background:#000;box-shadow:inset 0 0 0 4px var(--ink)}.listening #mic svg{fill:var(--ink)}.listening #mic s{opacity:1}

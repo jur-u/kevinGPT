@@ -108,7 +108,7 @@ async function mic(){if(busy||hearing)return;if(rec){rec.stop();return;}hush();a
  (function watch(){if(!rec)return;ma.getByteTimeDomainData(mb);let s=0;for(const v of mb){const x=(v-128)/128;s+=x*x;}const l=Math.sqrt(s/1024),n=performance.now();micLvl=cl((l-.012)*9);ring(micLvl);if(n-lastT>45){lastT=n;trail.push(micLvl);if(trail.length>40)trail.shift();}
   if(l>.04&&n-t0>350){heard=true;quiet=0;}else if(heard){quiet=quiet||n;if(n-quiet>1400){rec.stop();return;}}if(!heard&&n-t0>7000){rec.stop();return;}requestAnimationFrame(watch);})();}
 const MIC=['..###..','..###..','..###..','..###..','#.###.#','#.###.#','#.###.#','.#...#.','..###..','...#...','...#...','.#####.'];$('mic').querySelector('em').innerHTML=dotSvg(MIC);
-const ringEl=$('mic').querySelector('s');function ring(v){ringEl.style.transform=v?`scale(${1+v*.32})`:'';}
+const ringEl=$('mic').querySelector('s');function ring(v){ringEl.style.transform=v?`scale(${1+Math.min(1,v)*.25})`:'';}
 // ================= swipe up: nine pixel icons on the glass =================
 const VOL=[0,.3,.55,.8,1],MO={smile:'smile',big_smile:'big smile',laugh:'laugh',smirk_a:'smirk',side_eye:'side eye',eye_roll:'eye roll',brow_one:'really?',surprised:'surprised',shocked:'shocked',tilt_a:'confused',thinking:'thinking',hmm:'hmm',unimpressed:'unimpressed',annoyed:'annoyed',sad:'sad',angry:'angry',disgusted:'ew',cringe:'cringe',nervous:'nervous',hyped:'hyped',proud:'proud',wink:'wink',yawn:'yawn',scared:'scared',cheeks:'phew',whistle:'whistle',sing:'sing',thumbs:'thumbs up'},MK=Object.keys(MO);
 // ================= color wheel: one accent for the whole screen =================
@@ -181,7 +181,7 @@ const dust=[];for(let i=0;i<0;i++)dust.push({x:Math.random()*1280,y:Math.random(
 function drawFx(now,dt){for(const d of dirty)fxc.clearRect(...d);dirty.length=0;fxc.fillStyle='#fff';
  for(const p of dust){p.y-=p.v*dt*(1+amp*7);if(p.y<-6){p.y=726;p.x=Math.random()*1280;}const x=p.x+Math.sin(now/3800+p.s)*16;if(x<44||x>1236||p.y<44||p.y>676||(x>70&&x<530&&p.y>110))continue;speck(x|0,p.y|0,p.z,cl(p.g*(.7+.3*Math.sin(now/900+p.s*3))*(1+amp*1.3)));}
  fxc.fillStyle=INK;for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>p.d){parts.splice(i,1);continue;}p.vy+=90*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;speck(p.x*4|0,p.y*4|0,5,p.v*(1-p.t/p.d));}
- if(rec||hearing)for(let i=0;i<36;i++){const v=trail[trail.length-1-i],n=v==null||hearing?1:1+Math.round(v*7),x=1046-i*11;for(let q=0;q<n;q++){const y=606-(n-1)*4.5+q*9;fxc.globalAlpha=hearing?.25+.65*Math.max(0,Math.sin(i*.35+now/170)):.75;fxc.fillRect(x-3,y-3,6,6);mark(x-4,y-4,8,8);}}
+ if(rec||hearing)for(let i=0;i<32;i++){const v=trail[trail.length-1-i],n=v==null||hearing?1:1+Math.round(v*7),x=974-i*11;for(let q=0;q<n;q++){const y=618-(n-1)*4.5+q*9;fxc.globalAlpha=hearing?.25+.65*Math.max(0,Math.sin(i*.35+now/170)):.75;fxc.fillRect(x-3,y-3,6,6);mark(x-4,y-4,8,8);}}
  fxc.fillStyle='#fff';for(let i=zs.length-1;i>=0;i--){const z=zs[i],a=(now-z.t)/3800;if(a>=1){zs.splice(i,1);continue;}const s=30+a*34,x=520+a*80+Math.sin(a*8+z.k*6)*10,y=230-a*130;fxc.globalAlpha=Math.min(1,a*6)*(1-ss(.55,1,a));fxc.font=`500 ${s*.8|0}px T`;fxc.fillText('z',x,y);mark(x-4,y-s,s,s*1.4);}
  fxc.globalAlpha=1;}
 // ================= intro: light finds the name, then the name finds its corner =================
